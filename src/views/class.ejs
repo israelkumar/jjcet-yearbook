@@ -1,0 +1,24 @@
+<%- include('partials/head') %>
+<header class="section-head">
+  <p class="eyebrow">Section 6</p>
+  <h1>The class of 1998</h1>
+  <p class="lead">Every graduate of the first Mechanical batch, in the order of the original booklet.</p>
+</header>
+<% if (leaders.length) { %>
+<h2 class="minor">Those who stand firm in our hearts</h2>
+<ul class="grid leaders">
+  <% leaders.forEach(function (p) { %>
+  <li class="person"><% if (p.photoUrl) { %><img src="<%= p.photoUrl %>" alt="" loading="lazy"><% } %><b><%= p.name %></b><span><%= p.nickname %></span></li>
+  <% }) %>
+</ul>
+<% } %>
+<h2 class="minor">Graduates</h2>
+<ul class="grid">
+  <% students.forEach(function (p) { %>
+  <li class="person"><a href="/class/<%= p.id %>">
+    <% if (p.photoUrl) { %><img src="<%= p.photoUrl %>" alt="" loading="lazy"><% } %>
+    <b><%= p.name %></b><span>“<%= p.nickname %>”</span>
+  </a></li>
+  <% }) %>
+</ul>
+<%- include('partials/foot') %>

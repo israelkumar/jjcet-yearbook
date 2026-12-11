@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<section class="login">
+  <div class="login-card">
+    <p class="eyebrow">Memorabilia of the first batch</p>
+    <h1 lang="ta" class="ta-title">நெஞ்சில் நிற்கும் நிழல்கள்</h1>
+    <p class="sub">J.J. College of Engineering &amp; Technology, Trichy<br>Mechanical Engineering · 1994–1998</p>
+    <form method="post" action="/login" class="form">
+      <input type="hidden" name="next" value="<%= next %>">
+      <label>Username<input name="username" value="<%= username %>" autocomplete="username" autocapitalize="none" required autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+      <button class="btn">Open the yearbook</button>
+    </form>
+    <p class="hint">Accounts are given out by the yearbook admin. Forgot your password? Ask the admin to reset it.</p>
+  </div>
+</section>
+<%- include('partials/foot') %>

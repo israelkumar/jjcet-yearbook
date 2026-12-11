@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<section class="narrow card">
+  <p class="eyebrow">Admin · Accounts</p>
+  <h1><%= title %></h1>
+  <form method="post" action="<%= isNew ? '/admin/users' : '/admin/users/' + u.id %>" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Classmate profile <small>(links the account to a yearbook page)</small>
+      <select name="member_id">
+        <option value="">None (faculty, family or helper)</option>
+        <% members.forEach(function (m) { %><option value="<%= m.id %>" <%= u.member_id === m.id ? 'selected' : '' %>><%= m.name %><%= m.category === 'leadership' ? ' (college leadership)' : '' %></option><% }) %>
+      </select>
+    </label>
+    <label>Name<input name="display_name" value="<%= u.display_name || '' %>" <%= isNew ? '' : 'required' %>></label>
+    <% if (isNew) { %>
+    <label>Username <small>(leave blank to suggest one from the name, like arunkumar.s)</small><input name="username" value="<%= u.username || '' %>" autocapitalize="none"></label>
+    <% } else { %>
+    <p>Username: <code><%= u.username %></code></p>
+    <% } %>
+    <label>Role
+      <select name="role">
+        <% ['admin','editor','classmate','guest'].forEach(function (r) { %><option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= roleLabels[r] %></option><% }) %>
+      </select>
+    </label>
+    <% if (!isNew) { %><label class="check"><input type="checkbox" name="locked" <%= u.locked ? 'checked' : '' %>> Locked (cannot sign in)</label><% } %>
+    <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+    <button class="btn"><%= isNew ? 'Create account' : 'Save' %></button>
+    <a href="/admin/users">Cancel</a>
+  </form>
+  <% if (isNew) { %><p class="hint">A temporary password is shown once after you create the account. The person must change it at first sign-in.</p><% } %>
+</section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> · Majestic Mech 1994–98</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=Noto+Serif+Tamil:wght@500;700&display=swap">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<% if (user && !user.mustChangePassword) { %>
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="brand-ta" lang="ta">நெஞ்சில் நிற்கும் நிழல்கள்</span>
+    <span class="brand-en">Majestic Mech · 1994–98</span>
+  </a>
+  <nav class="nav" aria-label="Yearbook">
+    <a href="/" class="<%= path === '/' ? 'on' : '' %>">Home</a>
+    <a href="/class" class="<%= path.startsWith('/class') ? 'on' : '' %>">The class</a>
+    <a href="/booklet" class="<%= path.startsWith('/booklet') ? 'on' : '' %>">1998 booklet</a>
+    <% if (user.role === 'admin') { %><a href="/admin" class="<%= path.startsWith('/admin') ? 'on' : '' %>">Admin</a><% } %>
+  </nav>
+  <div class="me">
+    <a href="/account/password" title="Change password"><%= user.displayName %></a>
+    <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Sign out</button></form>
+  </div>
+</header>
+<% } %>
+<main class="page">

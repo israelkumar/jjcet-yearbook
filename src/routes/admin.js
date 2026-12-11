@@ -1,0 +1,129 @@
+'use strict';
+const express = require('express');
+const auth = require('../auth');
+const { audit } = require('../audit');
+const { suggestUsername, uniqueUsername, USERNAME_RE } = require('../usernames');
+
+module.exports = function adminRoutes(db) {
+  const r = express.Router();
+  r.use(auth.requireLogin, auth.requireRole('admin'));
+
+  const memberOptions = () => db('members').orderBy('card_no').select('id', 'name', 'category');
+
+  r.get('/', async (req, res) => {
+    const [users] = await db('users').count({ n: '*' });
+    const [members] = await db('members').count({ n: '*' });
+    const [pending] = await db('users').where({ must_change_password: true }).count({ n: '*' });
+    const recent = await db('audit_log').orderBy('id', 'desc').limit(8);
+    res.render('admin/index', {
+      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n }, recent,
+    });
+  });
+
+  // ---- Accounts ----
+  r.get('/users', async (req, res) => {
+    const users = await db('users as u').leftJoin('members as m', 'm.id', 'u.member_id')
+      .orderBy([{ column: 'u.role' }, { column: 'u.username' }])
+      .select('u.*', 'm.name as member_name');
+    const linked = new Set(users.map((u) => u.member_id).filter(Boolean));
+    const [{ n: unlinked }] = await db('members').where({ category: 'student' })
+      .whereNotIn('id', [...linked, '__none__']).count({ n: '*' });
+    res.render('admin/users', { title: 'Accounts', users, unlinked, flash: req.query.flash || null });
+  });
+
+  r.get('/users/new', async (req, res) => {
+    res.render('admin/user-form', { title: 'New account', u: { role: 'classmate' }, members: await memberOptions(), error: null, isNew: true });
+  });
+
+  r.post('/users', async (req, res) => {
+    const members = await memberOptions();
+    const form = {
+      username: String(req.body.username || '').trim().toLowerCase(),
+      display_name: String(req.body.display_name || '').trim(),
+      role: req.body.role,
+      member_id: req.body.member_id || null,
+    };
+    const fail = (error) => res.status(400).render('admin/user-form', { title: 'New account', u: form, members, error, isNew: true });
+    if (form.member_id && !form.display_name) {
+      const m = members.find((x) => x.id === form.member_id);
+      if (m) form.display_name = m.name;
+    }
+    if (!form.username && form.display_name) form.username = await uniqueUsername(db, suggestUsername(form.display_name));
+    if (!USERNAME_RE.test(form.username)) return fail('Usernames are 3 to 60 lowercase letters, numbers, dots, dashes or underscores.');
+    if (!form.display_name) return fail('Enter the person\'s name.');
+    if (!auth.ROLES.includes(form.role)) return fail('Choose a role.');
+    if (await db('users').where({ username: form.username }).first()) return fail('That username is taken.');
+    if (form.member_id && await db('users').where({ member_id: form.member_id }).first()) return fail('That classmate already has an account.');
+
+    const password = auth.tempPassword();
+    const [id] = await db('users').insert({ ...form, password_hash: await auth.hashPassword(password), must_change_password: true });
+    await audit(db, req, 'user_created', form.username, { role: form.role });
+    res.render('admin/credentials', { title: 'Account created', creds: [{ username: form.username, display_name: form.display_name, password }], csv: null });
+    void id;
+  });
+
+  // Creates one classmate account for every graduate who has none yet.
+  r.post('/users/bulk-classmates', async (req, res) => {
+    const linked = (await db('users').whereNotNull('member_id').select('member_id')).map((x) => x.member_id);
+    const todo = await db('members').where({ category: 'student' }).whereNotIn('id', [...linked, '__none__']).orderBy('card_no');
+    const creds = [];
+    for (const m of todo) {
+      const username = await uniqueUsername(db, suggestUsername(m.name));
+      const password = auth.tempPassword();
+      await db('users').insert({
+        username, display_name: m.name, role: 'classmate', member_id: m.id,
+        password_hash: await auth.hashPassword(password), must_change_password: true,
+      });
+      creds.push({ username, display_name: m.name, password });
+    }
+    await audit(db, req, 'bulk_classmates_created', null, { count: creds.length });
+    const csv = ['name,username,temporary_password', ...creds.map((c) => `"${c.display_name.replace(/"/g, '""')}",${c.username},${c.password}`)].join('\n');
+    res.render('admin/credentials', { title: `${creds.length} classmate accounts created`, creds, csv });
+  });
+
+  r.get('/users/:id', async (req, res) => {
+    const u = await db('users').where({ id: req.params.id }).first();
+    if (!u) return res.status(404).render('error', { title: 'Not found', message: 'No such account.' });
+    res.render('admin/user-form', { title: `Edit ${u.username}`, u, members: await memberOptions(), error: null, isNew: false });
+  });
+
+  r.post('/users/:id', async (req, res) => {
+    const u = await db('users').where({ id: req.params.id }).first();
+    if (!u) return res.status(404).render('error', { title: 'Not found', message: 'No such account.' });
+    const members = await memberOptions();
+    const update = {
+      display_name: String(req.body.display_name || '').trim(),
+      role: req.body.role,
+      member_id: req.body.member_id || null,
+      locked: req.body.locked === 'on',
+    };
+    const fail = (error) => res.status(400).render('admin/user-form', { title: `Edit ${u.username}`, u: { ...u, ...update }, members, error, isNew: false });
+    if (!update.display_name) return fail('Enter the person\'s name.');
+    if (!auth.ROLES.includes(update.role)) return fail('Choose a role.');
+    if (u.id === req.user.id && (update.role !== 'admin' || update.locked)) return fail('You cannot remove your own admin role or lock yourself out.');
+    if (update.member_id && await db('users').where({ member_id: update.member_id }).whereNot({ id: u.id }).first()) return fail('That classmate is already linked to another account.');
+    await db('users').where({ id: u.id }).update({ ...update, updated_at: new Date() });
+    if (update.locked) await auth.destroyUserSessions(db, u.id);
+    await audit(db, req, 'user_updated', u.username, { role: update.role, locked: update.locked, member_id: update.member_id });
+    res.redirect('/admin/users?flash=' + encodeURIComponent(`Saved ${u.username}.`));
+  });
+
+  r.post('/users/:id/reset-password', async (req, res) => {
+    const u = await db('users').where({ id: req.params.id }).first();
+    if (!u) return res.status(404).render('error', { title: 'Not found', message: 'No such account.' });
+    const password = auth.tempPassword();
+    await db('users').where({ id: u.id }).update({ password_hash: await auth.hashPassword(password), must_change_password: true, updated_at: new Date() });
+    await auth.destroyUserSessions(db, u.id);
+    await audit(db, req, 'password_reset', u.username);
+    res.render('admin/credentials', { title: 'Password reset', creds: [{ username: u.username, display_name: u.display_name, password }], csv: null });
+  });
+
+  // ---- Audit log ----
+  r.get('/audit', async (req, res) => {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const rows = await db('audit_log').orderBy('id', 'desc').limit(100).offset((page - 1) * 100);
+    res.render('admin/audit', { title: 'Activity log', rows, page });
+  });
+
+  return r;
+};

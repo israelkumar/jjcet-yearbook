@@ -1,0 +1,11 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Yearbook admin</h1></header>
+<ul class="stats">
+  <li><b><%= counts.users %></b>accounts</li>
+  <li><b><%= counts.pending %></b>still on a temporary password</li>
+  <li><b><%= counts.members %></b>profiles in the yearbook</li>
+</ul>
+<p class="actions"><a class="btn" href="/admin/users">Manage accounts</a> <a class="btn ghost" href="/admin/audit">Activity log</a></p>
+<h2 class="minor">Recent activity</h2>
+<%- include('_audit-table', { rows: recent }) %>
+<%- include('../partials/foot') %>

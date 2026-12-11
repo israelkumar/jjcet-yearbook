@@ -1,0 +1,5 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Activity log</h1><p class="lead">Sign-ins, failed sign-ins and every admin change.</p></header>
+<%- include('_audit-table', { rows: rows }) %>
+<nav class="pager"><% if (page > 1) { %><a href="?page=<%= page - 1 %>">← Newer</a><% } else { %><span></span><% } %><span></span><% if (rows.length === 100) { %><a href="?page=<%= page + 1 %>">Older →</a><% } %></nav>
+<%- include('../partials/foot') %>

@@ -1,0 +1,12 @@
+<%- include('partials/head') %>
+<header class="section-head">
+  <p class="eyebrow">Section 13</p>
+  <h1>The original 1998 booklet</h1>
+  <p class="lead">All scanned pages of “நெஞ்சில் நிற்கும் நிழல்கள்”, as printed. Select a page to see it full size.</p>
+</header>
+<ol class="booklet">
+  <% pages.forEach(function (p) { %>
+  <li id="page-<%= p.page_no %>"><a href="/media/<%= p.image_key %>" target="_blank" rel="noopener"><img src="/media/<%= p.image_key %>" alt="Booklet page <%= p.page_no %>" loading="lazy"></a><span>Page <%= p.page_no %></span></li>
+  <% }) %>
+</ol>
+<%- include('partials/foot') %>

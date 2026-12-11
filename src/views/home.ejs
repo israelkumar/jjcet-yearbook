@@ -1,0 +1,24 @@
+<%- include('partials/head') %>
+<% if (welcome) { %><p class="flash">Your password is saved. Welcome to the yearbook, <%= user.displayName %>.</p><% } %>
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Memorabilia of the first batch · 1994–1998</p>
+    <h1 lang="ta" class="ta-title">நெஞ்சில் நிற்கும் நிழல்கள்</h1>
+    <p class="lead">Department of Mechanical Engineering, J.J. College of Engineering &amp; Technology, Ammapet, Trichy.</p>
+    <p><%= classCount %> graduates of the college's very first batch, their 1998 portraits and the titles their friends gave them.</p>
+    <p class="actions"><a class="btn" href="/class">Meet the class</a> <a class="btn ghost" href="/booklet">Open the 1998 booklet</a></p>
+  </div>
+  <% if (coverKey) { %><img class="hero-img" src="/media/<%= coverKey %>" alt="The JJCET campus"><% } %>
+</section>
+<section class="coming">
+  <h2>Coming to the yearbook</h2>
+  <ul class="tiles">
+    <li><b>Messages</b>From the Chairman, Director, HoD and faculty</li>
+    <li><b>Four years</b>1994 to 1998, semester by semester</li>
+    <li><b>Then and now</b>Where everyone is today, and portraits at 50</li>
+    <li><b>Testimonials</b>Write a few lines for your classmates</li>
+    <li><b>Gallery</b>Old and new photos from everyone</li>
+    <li><b>Signing wall</b>Leave a note for the batch</li>
+  </ul>
+</section>
+<%- include('partials/foot') %>

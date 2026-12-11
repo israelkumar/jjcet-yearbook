@@ -1,0 +1,194 @@
+'use strict';
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'yb-test-'));
+process.env.DB_CLIENT = 'sqlite';
+process.env.SQLITE_FILE = path.join(tmp, 'test.sqlite');
+process.env.STORAGE_DRIVER = 'local';
+process.env.LOCAL_STORAGE_DIR = path.join(tmp, 'media');
+
+const { getDb } = require('../src/db');
+const { migrate } = require('../src/migrate');
+const { createApp } = require('../src/app');
+const auth = require('../src/auth');
+const { suggestUsername } = require('../src/usernames');
+
+let server, base, db;
+
+// Tiny cookie-keeping client.
+function client() {
+  let cookie = '';
+  async function req(method, url, form) {
+    const res = await fetch(base + url, {
+      method, redirect: 'manual',
+      headers: { cookie, ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) },
+      body: form ? new URLSearchParams(form).toString() : undefined,
+    });
+    const set = res.headers.getSetCookie();
+    for (const c of set) {
+      const [pair] = c.split(';');
+      if (pair.endsWith('=')) cookie = ''; else cookie = pair;
+    }
+    const text = await res.text();
+    return { status: res.status, location: res.headers.get('location'), text };
+  }
+  const csrf = async (url = '/account/password') => {
+    const r = await req('GET', url);
+    const m = r.text.match(/name="_csrf" value="([^"]+)"/);
+    return m && m[1];
+  };
+  return { get: (u) => req('GET', u), post: (u, f) => req('POST', u, f), csrf };
+}
+
+async function makeUser(username, role, extra = {}) {
+  await db('users').insert({ username, display_name: username, role, password_hash: await auth.hashPassword('correct horse battery'), must_change_password: false, ...extra });
+}
+
+async function login(username, password = 'correct horse battery') {
+  const c = client();
+  const r = await c.post('/login', { username, password });
+  return { c, r };
+}
+
+before(async () => {
+  db = getDb();
+  await migrate(db);
+  await db('members').insert([
+    { id: 'student_01', card_no: 1, category: 'student', name: 'R. Arun', nickname: 'Gentleman', dob: '21-06-1976', guardian: 'S/o A. Testparent', address_1998: '12, Test Street, Sampletown', city_1998: 'Trichy', title_1998: 'Peace in Face', photo_key: 'portraits/student_01.jpg' },
+    { id: 'student_02', card_no: 2, category: 'student', name: 'S. Arun Kumar', nickname: 'Lathe', dob: '27-07-1976', guardian: 'S/o B. Example', address_1998: 'No.1, Example Road', city_1998: 'Mannargudi' },
+    { id: 'leader_01', card_no: 45, category: 'leadership', name: 'P. Selvaraj', nickname: 'Chairman' },
+  ]);
+  fs.mkdirSync(path.join(tmp, 'media', 'portraits'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'media', 'portraits', 'student_01.jpg'), 'fakejpg');
+  await makeUser('admin1', 'admin');
+  await makeUser('arun.r', 'classmate', { member_id: 'student_01' });
+  await makeUser('newbie', 'classmate', { must_change_password: true });
+  server = createApp(db).listen(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => { server.close(); await db.destroy(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+test('usernames follow initials-last convention', () => {
+  assert.equal(suggestUsername('R. Arun'), 'arun.r');
+  assert.equal(suggestUsername('S. Arun Kumar'), 'arunkumar.s');
+  assert.equal(suggestUsername('K.A. Edward William'), 'edwardwilliam.ka');
+  assert.equal(suggestUsername('Dr. V. Shanmuganathan'), 'shanmuganathan.v');
+});
+
+test('signed-out visitors are sent to sign in, including for photos', async () => {
+  const c = client();
+  for (const url of ['/', '/class', '/booklet', '/media/portraits/student_01.jpg', '/admin']) {
+    const r = await c.get(url);
+    assert.equal(r.status, 302, url);
+    assert.match(r.location, /^\/login/);
+  }
+});
+
+test('wrong password is rejected', async () => {
+  const { r } = await login('arun.r', 'nope nope nope');
+  assert.equal(r.status, 401);
+  assert.match(r.text, /do not match/);
+});
+
+test('temporary password forces a change before anything else', async () => {
+  const { c, r } = await login('newbie');
+  assert.equal(r.location, '/account/password');
+  assert.equal((await c.get('/class')).location, '/account/password');
+  const token = await c.csrf();
+  const short = await c.post('/account/password', { _csrf: token, current: 'correct horse battery', password: 'short', confirm: 'short' });
+  assert.equal(short.status, 400);
+  const ok = await c.post('/account/password', { _csrf: token, current: 'correct horse battery', password: 'a much better secret', confirm: 'a much better secret' });
+  assert.equal(ok.status, 302);
+  assert.equal((await c.get('/class')).status, 200);
+  const row = await db('users').where({ username: 'newbie' }).first();
+  assert.equal(Boolean(row.must_change_password), false);
+});
+
+test('classmates cannot open admin pages', async () => {
+  const { c } = await login('arun.r');
+  assert.equal((await c.get('/admin')).status, 403);
+  assert.equal((await c.get('/admin/users')).status, 403);
+});
+
+test('forms without the CSRF token are refused', async () => {
+  const { c } = await login('admin1');
+  const r = await c.post('/admin/users', { username: 'x.y', display_name: 'X', role: 'guest' });
+  assert.equal(r.status, 403);
+});
+
+test('privacy: classmates do not see others\' 1998 address; admins and the person do', async () => {
+  const other = (await login('newbie', 'a much better secret')).c;
+  const page = await other.get('/class/student_01');
+  assert.equal(page.status, 200);
+  assert.doesNotMatch(page.text, /Test Street/);
+  assert.doesNotMatch(page.text, /Testparent/);
+  assert.match(page.text, /21 Jun</);
+  assert.doesNotMatch(page.text, /1976/);
+
+  const self = (await login('arun.r')).c;
+  assert.match((await self.get('/class/student_01')).text, /Test Street/);
+  const admin = (await login('admin1')).c;
+  assert.match((await admin.get('/class/student_01')).text, /Test Street/);
+});
+
+test('signed-in users can load photos', async () => {
+  const { c } = await login('arun.r');
+  const r = await c.get('/media/portraits/student_01.jpg');
+  assert.equal(r.status, 200);
+  assert.equal((await c.get('/media/../server.js')).status === 200, false);
+});
+
+test('admin creates, resets and locks accounts', async () => {
+  const { c } = await login('admin1');
+  const token = await c.csrf('/admin/users');
+  const created = await c.post('/admin/users', { _csrf: token, display_name: 'Prof. Guest', username: '', role: 'guest', member_id: '' });
+  assert.equal(created.status, 200);
+  const temp = created.text.match(/<td><code>([a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})<\/code>/)[1];
+  const u = await db('users').where({ display_name: 'Prof. Guest' }).first();
+  assert.equal(u.username, 'guest'); // suggested from the name, title dropped
+  assert.ok((await login(u.username, temp)).r.location === '/account/password');
+
+  const reset = await c.post(`/admin/users/${u.id}/reset-password`, { _csrf: token });
+  assert.match(reset.text, /shown only once/);
+  assert.equal((await login(u.username, temp)).r.status, 401);
+
+  await c.post(`/admin/users/${u.id}`, { _csrf: token, display_name: 'Prof. Guest', role: 'guest', member_id: '', locked: 'on' });
+  const newTemp = reset.text.match(/<td><code>([a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})<\/code>/)[1];
+  assert.equal((await login(u.username, newTemp)).r.status, 403);
+});
+
+test('admin cannot demote themselves', async () => {
+  const { c } = await login('admin1');
+  const token = await c.csrf('/admin/users');
+  const me = await db('users').where({ username: 'admin1' }).first();
+  const r = await c.post(`/admin/users/${me.id}`, { _csrf: token, display_name: 'admin1', role: 'classmate', member_id: '' });
+  assert.equal(r.status, 400);
+});
+
+test('bulk create makes one account per graduate without one', async () => {
+  const { c } = await login('admin1');
+  const token = await c.csrf('/admin/users');
+  const r = await c.post('/admin/users/bulk-classmates', { _csrf: token });
+  assert.match(r.text, /1 classmate accounts created/);
+  assert.match(r.text, /arunkumar\.s/);
+  const again = await c.post('/admin/users/bulk-classmates', { _csrf: token });
+  assert.match(again.text, /0 classmate accounts created/);
+});
+
+test('every action is in the activity log', async () => {
+  const actions = (await db('audit_log').select('action')).map((r) => r.action);
+  for (const a of ['login', 'login_failed', 'password_changed', 'user_created', 'password_reset', 'user_updated', 'bulk_classmates_created']) {
+    assert.ok(actions.includes(a), `missing ${a}: ${[...new Set(actions)]}`);
+  }
+});
+
+test('repeated failures are rate limited', async () => {
+  let last;
+  for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;
+  assert.equal(last.status, 429);
+});

@@ -1,0 +1,34 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Accounts</h1></header>
+<% if (flash) { %><p class="flash"><%= flash %></p><% } %>
+<p class="actions">
+  <a class="btn" href="/admin/users/new">New account</a>
+  <% if (unlinked > 0) { %>
+  <form method="post" action="/admin/users/bulk-classmates" class="inline">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn ghost">Create accounts for the <%= unlinked %> graduates without one</button>
+  </form>
+  <% } %>
+</p>
+<table class="table">
+  <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Profile</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+  <tbody>
+  <% users.forEach(function (u) { %>
+    <tr>
+      <td><code><%= u.username %></code></td>
+      <td><%= u.display_name %></td>
+      <td><%= roleLabels[u.role] %></td>
+      <td><%= u.member_name || '' %></td>
+      <td><%= u.locked ? 'Locked' : (u.must_change_password ? 'Temporary password' : 'Active') %></td>
+      <td><%= u.last_login_at ? new Date(u.last_login_at).toISOString().slice(0, 10) : 'Never' %></td>
+      <td class="row-actions">
+        <a href="/admin/users/<%= u.id %>">Edit</a>
+        <form method="post" action="/admin/users/<%= u.id %>/reset-password" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Reset password</button>
+        </form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('../partials/foot') %>

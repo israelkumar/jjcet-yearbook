@@ -1,0 +1,9 @@
+<table class="table">
+  <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>On</th><th>IP</th></tr></thead>
+  <tbody>
+  <% rows.forEach(function (r) { %>
+    <tr><td><%= new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 16) %></td><td><%= r.username || '' %></td><td><%= r.action.replace(/_/g, ' ') %></td><td><%= r.target || '' %></td><td><%= r.ip || '' %></td></tr>
+  <% }) %>
+  <% if (!rows.length) { %><tr><td colspan="5">Nothing yet.</td></tr><% } %>
+  </tbody>
+</table>

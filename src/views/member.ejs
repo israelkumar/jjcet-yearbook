@@ -1,0 +1,36 @@
+<%- include('partials/head') %>
+<nav class="pager"><% if (prev) { %><a href="/class/<%= prev.id %>">← <%= prev.name %></a><% } else { %><span></span><% } %><a href="/class">All classmates</a><% if (next) { %><a href="/class/<%= next.id %>"><%= next.name %> →</a><% } else { %><span></span><% } %></nav>
+<article class="profile">
+  <div class="then">
+    <p class="eyebrow">1998</p>
+    <% if (m.photoUrl) { %><img src="<%= m.photoUrl %>" alt="<%= m.name %> in 1998"><% } %>
+    <h1><%= m.name %></h1>
+    <% if (m.nickname) { %><p class="nick">“<%= m.nickname %>”</p><% } %>
+    <% if (m.title1998) { %><blockquote><%= m.title1998 %></blockquote><% } %>
+    <dl>
+      <% if (m.birthday) { %><dt>Birthday</dt><dd><%= m.birthday %></dd><% } %>
+      <% if (m.city1998) { %><dt>Hometown</dt><dd><%= m.city1998 %></dd><% } %>
+      <% if (m.guardian) { %><dt>Family</dt><dd><%= m.guardian %></dd><% } %>
+      <% if (m.address1998) { %><dt>Address in 1998</dt><dd><%= m.address1998 %></dd><% } %>
+    </dl>
+    <% if (m.privateFieldsShownBecause) { %><p class="note">Family and address are hidden from classmates. You see them because <%= m.privateFieldsShownBecause === 'admin' ? 'you are an admin' : 'this is your page' %>.</p><% } %>
+    <% if (m.sourcePage) { %><p><a href="/booklet#page-<%= m.sourcePage %>">See the original booklet page</a></p><% } %>
+  </div>
+  <div class="now">
+    <p class="eyebrow">Now</p>
+    <% if (m.now.city || m.now.work || m.now.bio) { %>
+      <% if (m.now.photoUrl) { %><img src="<%= m.now.photoUrl %>" alt="<%= m.name %> today"><% } %>
+      <dl>
+        <% if (m.now.city) { %><dt>Lives in</dt><dd><%= m.now.city %><%= m.now.country ? ', ' + m.now.country : '' %></dd><% } %>
+        <% if (m.now.work) { %><dt>Work</dt><dd><%= m.now.work %></dd><% } %>
+      </dl>
+      <% if (m.now.bio) { %><p><%= m.now.bio %></p><% } %>
+    <% } else { %>
+      <div class="placeholder">
+        <p>Where is <%= m.name.split(' ').slice(-1)[0] %> today?</p>
+        <p class="hint">Classmates will be able to add their own “now” profile, a recent photo and an illustrated portrait at 50. Testimonials from friends will appear here too.</p>
+      </div>
+    <% } %>
+  </div>
+</article>
+<%- include('partials/foot') %>

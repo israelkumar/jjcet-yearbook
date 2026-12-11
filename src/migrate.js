@@ -1,0 +1,91 @@
+'use strict';
+// Idempotent schema setup. Each step creates a table only if it is missing,
+// so this runs safely on every start.
+
+async function migrate(db) {
+  const has = (t) => db.schema.hasTable(t);
+
+  if (!(await has('members'))) {
+    await db.schema.createTable('members', (t) => {
+      t.string('id', 40).primary(); // e.g. student_01
+      t.integer('card_no');
+      t.string('category', 20).notNullable(); // student | leadership | faculty
+      t.string('name', 120).notNullable();
+      t.string('nickname', 120);
+      t.string('dob', 20); // dd-mm-yyyy as printed in 1998
+      t.string('guardian', 200);
+      t.text('address_1998');
+      t.string('city_1998', 80);
+      t.text('title_1998'); // the friends' "title" line from the booklet
+      t.string('photo_key', 200);
+      t.integer('source_page');
+      // Present-day profile (filled by the classmate in phase 4)
+      t.string('now_city', 120);
+      t.string('now_country', 80);
+      t.string('now_work', 200);
+      t.text('now_bio');
+      t.string('now_photo_key', 200);
+      // Privacy (defaults: hide 1998 address and guardian, show day and month of birth)
+      t.boolean('show_address_1998').notNullable().defaultTo(false);
+      t.boolean('show_birth_year').notNullable().defaultTo(false);
+      t.timestamps(true, true);
+    });
+  }
+
+  if (!(await has('users'))) {
+    await db.schema.createTable('users', (t) => {
+      t.increments('id').primary();
+      t.string('username', 60).notNullable().unique();
+      t.string('display_name', 120).notNullable();
+      t.string('role', 20).notNullable().defaultTo('classmate'); // admin | editor | classmate | guest
+      t.string('password_hash', 100).notNullable();
+      t.boolean('must_change_password').notNullable().defaultTo(true);
+      t.boolean('locked').notNullable().defaultTo(false);
+      t.string('member_id', 40).references('members.id').onDelete('SET NULL');
+      t.timestamp('last_login_at');
+      t.timestamps(true, true);
+    });
+  }
+
+  if (!(await has('sessions'))) {
+    await db.schema.createTable('sessions', (t) => {
+      t.string('id_hash', 64).primary(); // sha256 of the cookie token
+      t.integer('user_id').unsigned().notNullable().references('users.id').onDelete('CASCADE');
+      t.string('csrf_token', 64).notNullable();
+      t.timestamp('expires_at').notNullable();
+      t.timestamp('created_at').notNullable().defaultTo(db.fn.now());
+      t.index(['user_id']);
+    });
+  }
+
+  if (!(await has('booklet_pages'))) {
+    await db.schema.createTable('booklet_pages', (t) => {
+      t.integer('page_no').primary();
+      t.string('image_key', 200).notNullable();
+      t.string('caption', 200);
+    });
+  }
+
+  if (!(await has('settings'))) {
+    await db.schema.createTable('settings', (t) => {
+      t.string('key', 60).primary();
+      t.text('value');
+    });
+  }
+
+  if (!(await has('audit_log'))) {
+    await db.schema.createTable('audit_log', (t) => {
+      t.increments('id').primary();
+      t.integer('user_id').unsigned();
+      t.string('username', 60);
+      t.string('action', 60).notNullable();
+      t.string('target', 120);
+      t.text('details');
+      t.string('ip', 64);
+      t.timestamp('created_at').notNullable().defaultTo(db.fn.now());
+      t.index(['created_at']);
+    });
+  }
+}
+
+module.exports = { migrate };
