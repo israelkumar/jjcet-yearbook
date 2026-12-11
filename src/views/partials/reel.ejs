@@ -1,0 +1,25 @@
+<section class="reel" data-reel data-interval="5000" data-start="<%= typeof start !== 'undefined' ? start : 0 %>" aria-roledescription="carousel" aria-label="<%= label %>" tabindex="-1">
+  <div class="reel-stage">
+    <div class="reel-track">
+      <% people.forEach(function (p, i) { %>
+      <div class="reel-card" role="group" aria-roledescription="slide" aria-label="<%= i + 1 %> of <%= people.length %>: <%= p.name %>"
+          data-name="<%= p.name %>" data-nick="<%= p.nickname || '' %>" data-quote="<%= p.title1998 || '' %>" data-num="<%= String(i + 1).padStart(2, '0') %>">
+        <a href="/class/<%= p.id %>"><%- include('still', { src: p.photoUrl, alt: p.name + ' in 1998', eager: i < 4 }) %><span class="sr-only">Open <%= p.name %>'s page</span></a>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+  <div class="reel-caption" aria-live="polite">
+    <div class="num"><%= people.length ? '01' : '' %></div>
+    <h2><%= people.length ? people[0].name : '' %></h2>
+    <p class="nick"><%= people.length && people[0].nickname ? '“' + people[0].nickname + '”' : '' %></p>
+    <p class="quote"><%= people.length ? (people[0].title1998 || '') : '' %></p>
+  </div>
+  <div class="reel-controls">
+    <button type="button" class="icon-btn" data-reel-prev aria-label="Previous classmate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button type="button" class="icon-btn" data-reel-play aria-label="Pause slideshow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <div class="reel-progress" aria-hidden="true"><span></span></div>
+    <span class="reel-count" aria-hidden="true">1 / <%= people.length %></span>
+    <button type="button" class="icon-btn" data-reel-next aria-label="Next classmate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+  </div>
+</section>

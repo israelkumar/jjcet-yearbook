@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,9 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=Noto+Serif+Tamil:wght@500;700&display=swap">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/reel.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <% if (user && !user.mustChangePassword) { %>
 <header class="topbar">
   <a class="brand" href="/">
@@ -29,4 +32,4 @@
   </div>
 </header>
 <% } %>
-<main class="page">
+<main id="main" class="page<%= typeof bleed !== 'undefined' && bleed ? ' bleed' : '' %>">

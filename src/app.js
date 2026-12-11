@@ -31,6 +31,7 @@ function createApp(db) {
   app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 
   app.use('/static', express.static(path.join(config.root, 'public'), { maxAge: config.isProd ? '7d' : 0 }));
+  app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/favicon.svg'));
   app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
   app.get('/health', (req, res) => res.json({ ok: true }));
 

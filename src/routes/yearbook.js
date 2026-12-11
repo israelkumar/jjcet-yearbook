@@ -8,29 +8,46 @@ module.exports = function yearbookRoutes(db) {
   const r = express.Router();
   r.use(auth.requireLogin);
 
-  const setting = async (key, fallback) => {
-    const row = await db('settings').where({ key }).first();
-    return row ? row.value : fallback;
-  };
+  const CHAPTERS = [
+    { no: 1, title: 'Cover and dedication', text: 'The title, the crest, and those we remember' },
+    { no: 3, title: 'Messages', text: 'From the Chairman, Director, HoD and faculty' },
+    { no: 4, title: 'Our college', text: 'JJCET and the Mechanical department in 1994' },
+    { no: 5, title: 'Four years', text: '1994 to 1998, semester by semester' },
+    { no: 6, title: 'The class', text: 'Every graduate, then and now', href: '/class' },
+    { no: 8, title: 'Batch awards', text: 'The titles friends gave, and new ones' },
+    { no: 10, title: 'Gallery', text: 'Old and new photos from everyone' },
+    { no: 11, title: 'Where are we now', text: 'Cities, careers and a map of the batch' },
+    { no: 12, title: 'Signing wall', text: 'Leave a note for the batch' },
+    { no: 13, title: 'The 1998 booklet', text: 'Every original page, as printed', href: '/booklet' },
+  ];
+
+  async function people(viewer) {
+    const rows = await db('members').orderBy('card_no');
+    return rows.map((m) => presentMember(m, viewer));
+  }
 
   r.get('/', async (req, res) => {
-    const [{ n: classCount }] = await db('members').where({ category: 'student' }).count({ n: '*' });
+    const all = await people(req.user);
+    const students = all.filter((p) => p.category === 'student');
+    const [{ n: pageCount }] = await db('booklet_pages').count({ n: '*' });
     res.render('home', {
       title: 'Home',
-      coverKey: await setting('cover_key', null),
-      campusKey: await setting('campus_key', null),
-      classCount,
+      students,
+      classCount: students.length,
+      hometowns: new Set(students.map((p) => p.city1998).filter(Boolean)).size,
+      pageCount: Number(pageCount),
+      chapters: CHAPTERS,
       welcome: req.query.welcome === '1',
     });
   });
 
   r.get('/class', async (req, res) => {
-    const rows = await db('members').orderBy('card_no');
-    const people = rows.map((m) => presentMember(m, req.user));
+    const all = await people(req.user);
     res.render('class', {
       title: 'The class',
-      leaders: people.filter((p) => p.category === 'leadership'),
-      students: people.filter((p) => p.category === 'student'),
+      view: req.query.view === 'grid' ? 'grid' : 'reel',
+      leaders: all.filter((p) => p.category === 'leadership'),
+      students: all.filter((p) => p.category === 'student'),
     });
   });
 

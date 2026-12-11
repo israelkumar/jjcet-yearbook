@@ -1,24 +1,33 @@
-<%- include('partials/head') %>
-<header class="section-head">
-  <p class="eyebrow">Section 6</p>
-  <h1>The class of 1998</h1>
-  <p class="lead">Every graduate of the first Mechanical batch, in the order of the original booklet.</p>
-</header>
-<% if (leaders.length) { %>
-<h2 class="minor">Those who stand firm in our hearts</h2>
-<ul class="grid leaders">
-  <% leaders.forEach(function (p) { %>
-  <li class="person"><% if (p.photoUrl) { %><img src="<%= p.photoUrl %>" alt="" loading="lazy"><% } %><b><%= p.name %></b><span><%= p.nickname %></span></li>
-  <% }) %>
-</ul>
+<%- include('partials/head', { bleed: view === 'reel' }) %>
+<div class="<%= view === 'reel' ? 'page tight-bottom' : '' %>">
+  <header class="section-head head-row">
+    <div>
+      <p class="eyebrow">Chapter 06</p>
+      <h1>The class of 1998</h1>
+      <p class="lead">Every graduate of the first Mechanical batch, in the order of the original booklet.</p>
+    </div>
+    <nav class="view-toggle" aria-label="View">
+      <a href="/class" class="<%= view === 'reel' ? 'on' : '' %>" <%= view === 'reel' ? 'aria-current=page' : '' %>>Reel</a>
+      <a href="/class?view=grid" class="<%= view === 'grid' ? 'on' : '' %>" <%= view === 'grid' ? 'aria-current=page' : '' %>>Grid</a>
+    </nav>
+  </header>
+</div>
+<% if (view === 'reel') { %>
+  <%- include('partials/reel', { people: students, label: 'The class of 1998' }) %>
+<% } else { %>
+  <% if (leaders.length) { %>
+  <h2 class="minor">Those who stand firm in our hearts</h2>
+  <ul class="grid leaders">
+    <% leaders.forEach(function (p) { %>
+    <li class="person"><%- include('partials/still', { src: p.photoUrl, alt: p.name }) %><b><%= p.name %></b><span><%= p.nickname %></span></li>
+    <% }) %>
+  </ul>
+  <% } %>
+  <h2 class="minor">Graduates</h2>
+  <ul class="grid">
+    <% students.forEach(function (p) { %>
+    <li class="person"><a href="/class/<%= p.id %>"><%- include('partials/still', { src: p.photoUrl, alt: '' }) %><b><%= p.name %></b><span>“<%= p.nickname %>”</span></a></li>
+    <% }) %>
+  </ul>
 <% } %>
-<h2 class="minor">Graduates</h2>
-<ul class="grid">
-  <% students.forEach(function (p) { %>
-  <li class="person"><a href="/class/<%= p.id %>">
-    <% if (p.photoUrl) { %><img src="<%= p.photoUrl %>" alt="" loading="lazy"><% } %>
-    <b><%= p.name %></b><span>“<%= p.nickname %>”</span>
-  </a></li>
-  <% }) %>
-</ul>
 <%- include('partials/foot') %>
