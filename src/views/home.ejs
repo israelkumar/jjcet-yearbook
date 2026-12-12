@@ -1,9 +1,11 @@
 <%- include('partials/head', { bleed: true }) %>
 <section class="opening">
   <% if (welcome) { %><p class="flash welcome">Your password is saved. Welcome to the yearbook, <%= user.displayName %>.</p><% } %>
+  <img class="opening-crest" src="/static/img/logo-192.png" alt="J.J. College of Engineering and Technology emblem, established 1994" width="112" height="112">
   <p class="eyebrow">J.J. College of Engineering &amp; Technology · Mechanical Engineering</p>
   <h1 lang="ta" class="ta-title gold-text">நெஞ்சில் நிற்கும் நிழல்கள்</h1>
   <p class="lead">Shadows that stay in our hearts. The memorabilia of the first batch, 1994 – 1998.</p>
+  <div class="accent-bar" aria-hidden="true"></div>
   <ul class="stats-line">
     <li><b><%= classCount %></b>Graduates</li>
     <li><b><%= hometowns %></b>Hometowns</li>
