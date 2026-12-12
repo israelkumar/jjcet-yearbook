@@ -15,6 +15,7 @@ if (process.env.TEST_DATABASE_URL) {
   process.env.SQLITE_FILE = path.join(tmp, 'test.sqlite');
 }
 process.env.YEARBOOK_PIN = '1994';
+process.env.THUMB_RECHECK_MS = '0';
 process.env.STORAGE_DRIVER = 'local';
 process.env.LOCAL_STORAGE_DIR = path.join(tmp, 'media');
 
@@ -286,4 +287,21 @@ test('thumbnails: signed-out is sent to sign in; signed-in gets a small WebP', a
   assert.notEqual(bad.status, 200);
   const missing = await c.get('/thumb/portraits-hd/nothing-here.jpg');
   assert.equal(missing.status, 404);
+});
+
+test('thumbnails: replacing a photo in storage shows the new one without a restart', async () => {
+  const sharp = require('sharp');
+  const { getStorage } = require('../src/storage');
+  const red = await sharp({ create: { width: 640, height: 800, channels: 3, background: '#aa2222' } }).jpeg().toBuffer();
+  const blue = await sharp({ create: { width: 700, height: 900, channels: 3, background: '#2222aa' } }).jpeg().toBuffer();
+  await getStorage().put('portraits-hd/swap.jpg', red);
+  await makeUser('swapviewer', 'classmate');
+  const { c } = await login('swapviewer');
+  const first = await c.get('/thumb/portraits-hd/swap.jpg?w=160');
+  await new Promise((r) => setTimeout(r, 20));
+  await getStorage().put('portraits-hd/swap.jpg', blue);
+  const second = await c.get('/thumb/portraits-hd/swap.jpg?w=160');
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.notEqual(first.text, second.text, 'the small copy was rebuilt from the new original');
 });

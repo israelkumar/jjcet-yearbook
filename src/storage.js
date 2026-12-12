@@ -26,6 +26,10 @@ function localDriver() {
     async read(key) {
       try { return await fs.promises.readFile(full(key)); } catch { return null; }
     },
+    // A value that changes when the file is replaced (null if missing).
+    async stat(key) {
+      try { const st = await fs.promises.stat(full(key)); return `${st.mtimeMs}:${st.size}`; } catch { return null; }
+    },
     // Streams the file to the response.
     async send(key, res) {
       const file = full(key);
@@ -56,6 +60,12 @@ function s3Driver() {
     },
     async exists(key) {
       try { await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); return true; } catch { return false; }
+    },
+    async stat(key) {
+      try {
+        const out = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+        return String(out.ETag || out.LastModified || '');
+      } catch { return null; }
     },
     async read(key) {
       try {

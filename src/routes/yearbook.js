@@ -84,7 +84,7 @@ module.exports = function yearbookRoutes(db) {
       if (!sent) res.status(404).end();
       return;
     }
-    res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=86400' });
+    res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=300, must-revalidate' });
     res.send(buf);
   });
 
