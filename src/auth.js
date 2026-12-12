@@ -162,8 +162,28 @@ function recordFailure(ip, username) {
 }
 function clearFailures(ip, username) { failures.delete(limiterKey(ip, username)); }
 
+// Passcode limiter: a 4-digit code can be brute-forced, so it is stricter than passwords.
+// 6 wrong tries per IP per 15 minutes, and 300 across everyone per hour.
+const pinFails = new Map();
+let pinGlobal = { start: 0, count: 0 };
+const PIN_WINDOW = 15 * 60 * 1000;
+const PIN_GLOBAL_WINDOW = 60 * 60 * 1000;
+function pinTooMany(ip) {
+  const now = Date.now();
+  const e = pinFails.get(ip);
+  if (e && now - e.start <= PIN_WINDOW && e.count >= 6) return true;
+  return now - pinGlobal.start <= PIN_GLOBAL_WINDOW && pinGlobal.count >= 300;
+}
+function pinFailure(ip) {
+  const now = Date.now();
+  const e = pinFails.get(ip);
+  if (!e || now - e.start > PIN_WINDOW) pinFails.set(ip, { start: now, count: 1 }); else e.count++;
+  if (now - pinGlobal.start > PIN_GLOBAL_WINDOW) pinGlobal = { start: now, count: 1 }; else pinGlobal.count++;
+}
+function pinSuccess(ip) { pinFails.delete(ip); }
+
 module.exports = {
   ROLES, ROLE_LABELS, MIN_PASSWORD, hashPassword, verifyPassword, tempPassword, passwordProblem,
   createSession, destroySession, destroyUserSessions, sessionMiddleware, csrfProtect,
-  requireLogin, requireRole, tooMany, recordFailure, clearFailures,
+  requireLogin, requireRole, tooMany, recordFailure, clearFailures, pinTooMany, pinFailure, pinSuccess,
 };

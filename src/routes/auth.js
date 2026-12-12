@@ -1,5 +1,7 @@
 'use strict';
+const crypto = require('node:crypto');
 const express = require('express');
+const config = require('../config');
 const auth = require('../auth');
 const { audit } = require('../audit');
 
@@ -39,6 +41,45 @@ module.exports = function authRoutes(db) {
     req.user = { id: user.id, username: user.username };
     await audit(db, req, 'login', username);
     res.redirect(user.must_change_password ? '/account/password' : next);
+  });
+
+  // Phone keypad. One shared passcode (env YEARBOOK_PIN) signs in as the limited "guest" account:
+  // no admin pages, and 1998 addresses, guardians and birth years stay hidden. An admin can lock
+  // the "pin-guest" account to switch the keypad off at once. Every try is in the activity log.
+  const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
+  async function pinGuest() {
+    let u = await db('users').where({ username: 'pin-guest' }).first();
+    if (!u) {
+      await db('users').insert({
+        username: 'pin-guest', display_name: 'Classmate (passcode)', role: 'guest',
+        password_hash: await auth.hashPassword(crypto.randomBytes(32).toString('hex')), must_change_password: false, locked: false,
+      });
+      u = await db('users').where({ username: 'pin-guest' }).first();
+    }
+    return u;
+  }
+  r.post('/pin', async (req, res) => {
+    if (!config.pin) return res.status(404).json({ ok: false, error: 'Passcode sign-in is off.' });
+    const pin = String(req.body.pin || '');
+    const next = safeNext(req.body.next);
+    if (!/^\d{4,8}$/.test(pin)) return res.status(400).json({ ok: false, error: 'Enter the digits of the passcode.' });
+    if (auth.pinTooMany(req.ip)) {
+      await audit(db, req, 'pin_blocked', 'pin-guest', { username: 'pin-guest' });
+      return res.status(429).json({ ok: false, error: 'Too many tries. Wait 15 minutes, or sign in with a username.' });
+    }
+    if (!crypto.timingSafeEqual(sha(pin), sha(config.pin))) {
+      auth.pinFailure(req.ip);
+      await audit(db, req, 'pin_failed', 'pin-guest', { username: 'pin-guest' });
+      return res.status(401).json({ ok: false, error: 'Wrong passcode.' });
+    }
+    const user = await pinGuest();
+    if (user.locked) return res.status(403).json({ ok: false, error: 'Passcode sign-in is switched off. Use a username.' });
+    auth.pinSuccess(req.ip);
+    await db('users').where({ id: user.id }).update({ last_login_at: new Date() });
+    await auth.createSession(db, res, user.id);
+    req.user = { id: user.id, username: user.username };
+    await audit(db, req, 'pin_login', 'pin-guest');
+    res.json({ ok: true, next });
   });
 
   r.post('/logout', async (req, res) => {

@@ -36,7 +36,7 @@ function createApp(db) {
   app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
   app.get('/health', (req, res) => res.json({ ok: true }));
 
-  app.use((req, res, next) => { res.locals.path = req.path; res.locals.assetV = assetV; res.locals.user = null; res.locals.csrfToken = ''; res.locals.roleLabels = auth.ROLE_LABELS; next(); });
+  app.use((req, res, next) => { res.locals.path = req.path; res.locals.assetV = assetV; res.locals.pinLength = config.pin ? config.pin.length : 0; res.locals.user = null; res.locals.csrfToken = ''; res.locals.roleLabels = auth.ROLE_LABELS; next(); });
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(auth.sessionMiddleware(db));
   app.use(auth.csrfProtect);

@@ -14,6 +14,7 @@ if (process.env.TEST_DATABASE_URL) {
   process.env.DB_CLIENT = 'sqlite';
   process.env.SQLITE_FILE = path.join(tmp, 'test.sqlite');
 }
+process.env.YEARBOOK_PIN = '1994';
 process.env.STORAGE_DRIVER = 'local';
 process.env.LOCAL_STORAGE_DIR = path.join(tmp, 'media');
 
@@ -227,4 +228,43 @@ test('repeated failures are rate limited', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;
   assert.equal(last.status, 429);
+});
+
+test('phone passcode: wrong code is refused, right code signs in as a limited guest', async () => {
+  const c = client();
+  let r = await c.post('/pin', { pin: '1111' });
+  assert.equal(r.status, 401);
+  r = await c.post('/pin', { pin: '12' });
+  assert.equal(r.status, 400);
+  r = await c.post('/pin', { pin: '1994', next: '/class' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(JSON.parse(r.text), { ok: true, next: '/class' });
+  const guest = await db('users').where({ username: 'pin-guest' }).first();
+  assert.equal(guest.role, 'guest');
+  const home = await c.get('/');
+  assert.equal(home.status, 200);
+  const admin = await c.get('/admin');
+  assert.equal(admin.status, 403);
+  const profile = await c.get('/class/student_01');
+  assert.equal(profile.status, 200);
+  assert.ok(!profile.text.includes('Sampletown'), 'guest must not see the 1998 address');
+  assert.ok(!profile.text.includes('Testparent'), 'guest must not see the guardian');
+});
+
+test('phone passcode: a locked pin-guest account switches the keypad off', async () => {
+  await db('users').where({ username: 'pin-guest' }).update({ locked: true });
+  const r = await client().post('/pin', { pin: '1994' });
+  assert.equal(r.status, 403);
+  await db('users').where({ username: 'pin-guest' }).update({ locked: false });
+});
+
+test('phone passcode: repeated wrong codes are rate limited, and every try is logged', async () => {
+  const c = client();
+  let last;
+  for (let i = 0; i < 8; i++) last = await c.post('/pin', { pin: '0000' });
+  assert.equal(last.status, 429);
+  const good = await c.post('/pin', { pin: '1994' });
+  assert.equal(good.status, 429, 'even the right code waits out the lockout');
+  const actions = (await db('audit_log').select('action')).map((x) => x.action);
+  for (const a of ['pin_failed', 'pin_login', 'pin_blocked']) assert.ok(actions.includes(a), a + ' is logged');
 });
