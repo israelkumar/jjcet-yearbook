@@ -11,6 +11,9 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/js/reel.js" defer></script>
+<% if (path === '/login') { %>  <script src="/static/js/lock-boot.js"></script>
+  <script src="/static/js/lock.js" defer></script>
+<% } %>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

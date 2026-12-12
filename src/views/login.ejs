@@ -1,4 +1,30 @@
 <%- include('partials/head') %>
+<div class="lock" data-lock>
+  <div class="lock-top"><span class="lock-chip">Private yearbook</span></div>
+  <div class="lock-mid">
+    <span class="lock-logo"><img src="/static/img/jjcet-emblem.jpg" width="72" height="85" alt="J.J. College of Engineering &amp; Technology emblem"></span>
+    <p class="lock-date" data-lock-date>&nbsp;</p>
+    <p class="lock-time" data-lock-time>--:--</p>
+  </div>
+  <div class="lock-notes">
+    <div class="lock-note">
+      <span class="lock-note-head"><span>Majestic Mech 1994–98</span><span>now</span></span>
+      <strong lang="ta">நெஞ்சில் நிற்கும் நிழல்கள்</strong>
+      <span>The first batch, 1994 to 1998.</span>
+    </div>
+    <div class="lock-note">
+      <span class="lock-note-head"><span>J.J. College of Engineering &amp; Technology</span><span>now</span></span>
+      <strong>Mechanical Engineering, Trichy</strong>
+      <span>44 classmates are waiting inside.</span>
+    </div>
+  </div>
+  <div class="lock-slide" data-lock-slide>
+    <span class="lock-slide-label">slide to open</span>
+    <button type="button" class="lock-knob" data-lock-knob aria-label="Open the yearbook. Drag to the right, or press Enter.">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
 <section class="login">
   <div class="login-card">
     <div class="crest" aria-hidden="true">JJ</div>
