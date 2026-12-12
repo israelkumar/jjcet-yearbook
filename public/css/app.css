@@ -315,3 +315,59 @@ dd { margin: 0; color: var(--ink); }
 
 /* Hero enters once per visit (taste-skill rule); later visits show it at rest */
 html.entered [data-enter], html.entered [data-enter] * { animation: none !important; }
+
+/* ---------- Phone intro (lock-screen style, once per visit) ---------- */
+.intro { display: none; }
+html.intro-on, html.intro-on body { overflow: hidden; }
+html.intro-on .intro {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1.6rem, env(safe-area-inset-bottom));
+  color: var(--ink); text-align: center; overflow: hidden;
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(226, 35, 46, .38), transparent 60%),
+    radial-gradient(90% 55% at 0% 100%, rgba(255, 197, 58, .28), transparent 62%),
+    linear-gradient(180deg, #14164a 0%, var(--stage) 55%, #07081a 100%);
+  transition: transform .65s var(--ease-enter), opacity .65s var(--ease-enter);
+}
+.intro.leaving { transform: translateY(-100%); opacity: .4; }
+.intro-skip {
+  align-self: flex-end; min-height: 44px; padding: .6rem 1.2rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255, 255, 255, .08); color: var(--ink); font: 500 .95rem var(--sans); cursor: pointer; backdrop-filter: blur(8px);
+  animation: fade 1.1s .6s var(--ease-enter) both;
+}
+.intro-skip:active { transform: scale(.985); }
+.intro-body { display: flex; flex-direction: column; align-items: center; gap: .9rem; margin: auto 0; }
+.intro-crest {
+  width: 96px; height: 96px; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255,197,58,.45), 0 0 60px rgba(255,197,58,.22);
+  animation: rise 1.1s var(--ease-enter) both;
+}
+.intro-kicker { margin: .4rem 0 0; font: 500 .78rem var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2); animation: fade 1.1s .15s var(--ease-enter) both; }
+.intro-title { margin: 0; display: flex; flex-direction: column; font-family: var(--display); font-weight: 800; line-height: .92; letter-spacing: -.02em; color: #fbf7ee; }
+.intro-title span { font-size: clamp(3.4rem, 19vw, 6.5rem); animation: rise 1.1s var(--ease-enter) both; }
+.intro-title span:nth-child(1) { animation-delay: .2s; }
+.intro-title span:nth-child(2) { animation-delay: .32s; }
+.intro-title span:nth-child(3) { animation-delay: .44s; font-size: clamp(2.6rem, 14vw, 5rem); }
+.intro-title .intro-year { color: var(--gold); font-size: clamp(4.6rem, 27vw, 9rem); font-variant-numeric: tabular-nums; }
+.intro-sub { margin: .3rem 0 0; max-width: 22rem; color: var(--muted); font-size: .92rem; animation: fade 1.1s .6s var(--ease-enter) both; }
+.intro-slider {
+  --p: 0; position: relative; width: 100%; max-width: 26rem; height: 72px; padding: 6px; border-radius: 999px;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(10px);
+  display: flex; align-items: center; animation: fade 1.1s .7s var(--ease-enter) both; touch-action: none;
+}
+.intro-knob {
+  position: relative; z-index: 1; width: 60px; height: 60px; flex: none; border-radius: 50%; border: 0; cursor: grab;
+  display: grid; place-items: center; color: #14163d; background: #fbf7ee;
+  box-shadow: 0 0 0 4px var(--ember), 0 8px 24px rgba(0,0,0,.4);
+  transition: transform .35s var(--ease);
+}
+.intro-slider.dragging .intro-knob { transition: none; cursor: grabbing; }
+.intro-knob:focus-visible { outline: 3px solid var(--gold); outline-offset: 5px; }
+.intro-hint {
+  position: absolute; inset: 0; display: grid; place-items: center; padding-left: 60px; pointer-events: none;
+  font: 500 1.15rem var(--sans); letter-spacing: .02em; opacity: calc(1 - var(--p) * 1.6);
+  color: transparent; background: linear-gradient(90deg, rgba(242,243,251,.45) 0%, #fff 50%, rgba(242,243,251,.45) 100%) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: shimmer 2.8s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .intro-hint { animation: none; color: var(--ink-2); background: none; } }
