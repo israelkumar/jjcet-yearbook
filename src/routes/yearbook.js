@@ -1,9 +1,11 @@
 'use strict';
 const express = require('express');
 const auth = require('../auth');
+const config = require('../config');
 const { presentMember } = require('../members');
 const { getStorage, validKey } = require('../storage');
 const { linksFor } = require('../links');
+const thumbs = require('../thumbs');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -34,6 +36,7 @@ module.exports = function yearbookRoutes(db) {
     res.render('home', {
       title: 'Home',
       students,
+      featured: students.find((p) => p.id === config.featuredId) || null,
       classCount: students.length,
       hometowns: new Set(students.map((p) => p.city1998).filter(Boolean)).size,
       pageCount: Number(pageCount),
@@ -69,6 +72,20 @@ module.exports = function yearbookRoutes(db) {
   r.get('/booklet', async (req, res) => {
     const pages = await db('booklet_pages').orderBy('page_no');
     res.render('booklet', { title: 'Original 1998 booklet', pages });
+  });
+
+  // Small WebP copies for grids and the home globe. Falls back to the full photo if sharp is missing.
+  r.get('/thumb/*key', async (req, res) => {
+    const key = [].concat(req.params.key).join('/');
+    if (!validKey(key)) return res.status(400).end();
+    const buf = await thumbs.thumb(getStorage(), key, thumbs.pickWidth(req.query.w));
+    if (!buf) {
+      const sent = await getStorage().send(key, res);
+      if (!sent) res.status(404).end();
+      return;
+    }
+    res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=300, must-revalidate' });
+    res.send(buf);
   });
 
   // All photos go through here so only signed-in users can see them.

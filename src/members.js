@@ -29,6 +29,7 @@ function presentMember(row, viewer) {
     address1998: showAddress ? row.address_1998 : null,
     privateFieldsShownBecause: full && !(row.show_address_1998) ? (viewer.role === 'admin' ? 'admin' : 'self') : null,
     photoUrl: row.photo_key ? `/media/${row.photo_key}` : null,
+    thumbUrl: row.photo_key ? `/thumb/${row.photo_key}` : null,
     sourcePage: row.source_page,
     now: {
       city: row.now_city, country: row.now_country, work: row.now_work, bio: row.now_bio,

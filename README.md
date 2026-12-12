@@ -74,3 +74,9 @@ test/              node:test end-to-end tests
 ## Next phases
 
 2. Yearbook sections and the admin content editor. 3. Illustrated portraits at 50. 4. Classmate contributions (now profiles, testimonials, photos, signing wall, verified profile links). 5. Book view, PDF export and launch.
+
+## Phone keypad (optional)
+
+On phones and tablets, /login opens with a slide-to-unlock screen, then a passcode keypad. Set `YEARBOOK_PIN` (4 to 8 digits) in the Hostinger environment variables to switch it on; leave it unset and the phone intro goes straight to the username form.
+
+The code signs people in as the limited **guest** account (`pin-guest`): no admin pages, and 1998 addresses, guardians and birth years stay hidden. To switch the keypad off at once, lock the `pin-guest` account in Admin, then Accounts. Wrong tries are limited (6 per IP per 15 minutes, 300 in all per hour) and every try is in the activity log. Anyone who needs more than guest access (admins, classmates with their own account) uses "Sign in with a username instead".
