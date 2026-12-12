@@ -1,4 +1,6 @@
-/* Coverflow "reel" carousel. Progressive enhancement: without JS the markup is a scroll strip. */
+/* "Reel": one portrait at a time beside its name, nickname and quote.
+   Progressive enhancement: without JS the markup is a scroll strip.
+   Layout is done in CSS from data-pos / data-dir; no inline styles (the site CSP forbids them). */
 (function () {
   'use strict';
   document.documentElement.classList.remove('no-js');
@@ -13,6 +15,13 @@
     var playBtn = root.querySelector('[data-reel-play]');
     var n = cards.length;
     if (!n) return;
+    var open = null;
+    if (caption) {
+      open = document.createElement('a');
+      open.className = 'btn';
+      open.textContent = 'Open full profile';
+      caption.appendChild(open);
+    }
 
     var start = Number(root.getAttribute('data-start')) || 0;
     var current = Math.min(Math.max(start, 0), n - 1);
@@ -28,22 +37,10 @@
     }
 
     function layout() {
-      var w = cards[0].offsetWidth || 280;
-      var narrow = stage.offsetWidth < 640;
-      var gap = w * (narrow ? 0.5 : 0.62);
       cards.forEach(function (card, i) {
-        var d = offset(i), a = Math.abs(d);
-        var visible = a <= (narrow ? 2 : 3);
-        var x = d * gap + (d === 0 ? 0 : Math.sign(d) * w * 0.18);
-        var rot = Math.max(-50, Math.min(50, -d * 32));
-        var z = -a * 200;
-        var s = d === 0 ? 1 : 0.92;
-        card.style.transform = 'translate(-50%, -50%) translateX(' + x + 'px) translateZ(' + z + 'px) rotateY(' + rot + 'deg) scale(' + s + ')';
-        card.style.opacity = visible ? String(1 - a * 0.2) : '0';
-        card.style.filter = d === 0 ? 'none' : 'brightness(' + (1 - a * 0.18) + ')';
-        card.style.zIndex = String(100 - a);
-        card.style.pointerEvents = visible ? 'auto' : 'none';
+        var d = offset(i);
         card.setAttribute('data-pos', String(d));
+        card.setAttribute('data-dir', d < 0 ? '-1' : d > 0 ? '1' : '0');
         card.setAttribute('aria-hidden', d === 0 ? 'false' : 'true');
         var link = card.querySelector('a');
         if (link) link.tabIndex = d === 0 ? 0 : -1;
@@ -63,6 +60,8 @@
         var nick = c.getAttribute('data-nick');
         caption.querySelector('.nick').textContent = nick ? '“' + nick + '”' : '';
         caption.querySelector('.quote').textContent = c.getAttribute('data-quote') || '';
+        var link = c.querySelector('a');
+        if (open && link) open.setAttribute('href', link.getAttribute('href'));
         caption.classList.add('swap');
       }
       if (count) count.textContent = (current + 1) + ' / ' + n;
