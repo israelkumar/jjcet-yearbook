@@ -3,6 +3,11 @@
 // so this runs safely on every start.
 
 async function migrate(db) {
+  await createTables(db);
+  await lockDownPostgres(db);
+}
+
+async function createTables(db) {
   const has = (t) => db.schema.hasTable(t);
 
   if (!(await has('members'))) {
@@ -85,6 +90,16 @@ async function migrate(db) {
       t.timestamp('created_at').notNullable().defaultTo(db.fn.now());
       t.index(['created_at']);
     });
+  }
+}
+
+// On Supabase, tables in the public schema are also reachable through its Data API.
+// Row level security with no policies closes that door; the app connects as the
+// database owner, which bypasses RLS, so it is unaffected.
+async function lockDownPostgres(db) {
+  if (db.client.config.client !== 'pg') return;
+  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log']) {
+    await db.raw('alter table ?? enable row level security', [t]);
   }
 }
 
