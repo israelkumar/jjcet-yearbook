@@ -1,4 +1,4 @@
-/* Lock screen: live date and time, and a slide-to-open control.
+/* Lock screen: a slide-to-unlock control.
    Mouse, touch and keyboard all work. Without this script the login form is simply there. */
 (function () {
   'use strict';
@@ -11,8 +11,6 @@
   var knob = lock.querySelector('[data-lock-knob]');
   var track = lock.querySelector('[data-lock-slide]');
   var label = lock.querySelector('.lock-slide-label');
-  var dateEl = lock.querySelector('[data-lock-date]');
-  var timeEl = lock.querySelector('[data-lock-time]');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function setInert(on) {
@@ -22,21 +20,9 @@
     });
   }
 
-  function tickClock() {
-    var now = new Date();
-    try {
-      dateEl.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    } catch (e) { dateEl.textContent = now.toDateString(); }
-    var h = String(now.getHours()).padStart(2, '0');
-    var m = String(now.getMinutes()).padStart(2, '0');
-    timeEl.textContent = h + ':' + m;
-  }
-
-  var clock = null;
   function finish() {
     root.classList.remove('lock-on', 'lock-leaving');
     setInert(false);
-    if (clock) clearInterval(clock);
     try { sessionStorage.setItem('jjcet-unlocked', '1'); } catch (e) { /* ignore */ }
     var user = document.querySelector('input[name=username]');
     if (user) user.focus();
@@ -56,8 +42,6 @@
 
   if (!root.classList.contains('lock-on')) return;
   setInert(true);
-  tickClock();
-  clock = setInterval(tickClock, 15000);
 
   // ---- slide to open ----
   var startX = null, startLeft = 0, max = 0, x = 0, moved = false;
@@ -108,5 +92,4 @@
   });
   knob.addEventListener('click', function (e) { e.preventDefault(); });
   window.addEventListener('resize', function () { measure(); paint(0); });
-  knob.focus({ preventScroll: true });
 })();
