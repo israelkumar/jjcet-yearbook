@@ -3,3 +3,6 @@ node_modules/
 data/
 *.sqlite
 seed-private/
+
+.env.*
+!.env.example
