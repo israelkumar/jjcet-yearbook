@@ -3,6 +3,7 @@ const express = require('express');
 const auth = require('../auth');
 const { audit } = require('../audit');
 const { suggestUsername, uniqueUsername, USERNAME_RE } = require('../usernames');
+const { STATUSES, PLATFORMS } = require('../links');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -14,9 +15,10 @@ module.exports = function adminRoutes(db) {
     const [users] = await db('users').count({ n: '*' });
     const [members] = await db('members').count({ n: '*' });
     const [pending] = await db('users').where({ must_change_password: true }).count({ n: '*' });
+    const [links] = await db('profile_links').where({ status: 'pending' }).count({ n: '*' });
     const recent = await db('audit_log').orderBy('id', 'desc').limit(8);
     res.render('admin/index', {
-      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n }, recent,
+      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n }, recent,
     });
   });
 
@@ -115,6 +117,26 @@ module.exports = function adminRoutes(db) {
     await auth.destroyUserSessions(db, u.id);
     await audit(db, req, 'password_reset', u.username);
     res.render('admin/credentials', { title: 'Password reset', creds: [{ username: u.username, display_name: u.display_name, password }], csv: null });
+  });
+
+  // ---- Profile links review ----
+  r.get('/links', async (req, res) => {
+    const show = STATUSES.includes(req.query.status) ? req.query.status : 'pending';
+    const rows = await db('profile_links as l').join('members as m', 'm.id', 'l.member_id')
+      .where('l.status', show).orderBy([{ column: 'm.card_no' }, { column: 'l.confidence', order: 'desc' }])
+      .select('l.*', 'm.name as member_name');
+    const counts = Object.fromEntries((await db('profile_links').select('status').count({ n: '*' }).groupBy('status')).map((x) => [x.status, Number(x.n)]));
+    res.render('admin/links', { title: 'Profile links', rows, show, counts, platforms: PLATFORMS, flash: req.query.flash || null });
+  });
+
+  r.post('/links/:id', async (req, res) => {
+    const to = { confirm: 'confirmed', hide: 'rejected', restore: 'pending' }[req.body.action];
+    const link = await db('profile_links').where({ id: req.params.id }).first();
+    if (!link || !to) return res.status(404).render('error', { title: 'Not found', message: 'No such link.' });
+    await db('profile_links').where({ id: link.id }).update({ status: to, reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
+    await audit(db, req, `link_${to}`, link.member_id, { url: link.url });
+    const back = typeof req.body.back === 'string' && req.body.back.startsWith('/') && !req.body.back.startsWith('//') ? req.body.back : '/admin/links';
+    res.redirect(back);
   });
 
   // ---- Audit log ----

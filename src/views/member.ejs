@@ -19,6 +19,39 @@
     </dl>
     <% if (m.privateFieldsShownBecause) { %><p class="note">Family and address are hidden from classmates. You see them because <%= m.privateFieldsShownBecause === 'admin' ? 'you are an admin' : 'this is your page' %>.</p><% } %>
     <% if (m.sourcePage) { %><p><a href="/booklet#page-<%= m.sourcePage %>">See the original booklet page</a></p><% } %>
+    <% var shown = links.filter(function (l) { return l.status === 'confirmed' || l.status === 'suggested'; }); %>
+    <% var review = links.filter(function (l) { return l.status === 'pending' || l.status === 'rejected'; }); %>
+    <% if (shown.length) { %>
+    <section class="links" aria-labelledby="links-h">
+      <h2 id="links-h" class="eyebrow">Find <%= m.name.split(' ').slice(-1)[0] %> online</h2>
+      <ul class="link-list">
+        <% shown.forEach(function (l) { %>
+        <li>
+          <a class="social" href="<%= l.url %>" target="_blank" rel="noopener noreferrer nofollow">
+            <%- include('partials/link-icon', { platform: l.platform }) %><span><%= l.label %></span>
+            <% if (l.status === 'suggested') { %><em class="tag" title="Found by the profile search. Not yet confirmed by an admin or by <%= m.name %>.">unconfirmed</em><% } %>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+          <% if (user.role === 'admin') { %><%- include('partials/link-actions', { l: l, back: '/class/' + m.id }) %><% } %>
+        </li>
+        <% }) %>
+      </ul>
+    </section>
+    <% } %>
+    <% if (user.role === 'admin' && review.length) { %>
+    <section class="links admin-only">
+      <h2 class="eyebrow">Possible matches waiting for review (only admins see this)</h2>
+      <ul class="review-list">
+        <% review.forEach(function (l) { %>
+        <li>
+          <a href="<%= l.url %>" target="_blank" rel="noopener noreferrer nofollow"><%= l.label %>: <%= l.url.replace(/^https:\/\/(www\.|in\.)?/, '') %></a>
+          <span class="hint"><%= l.confidence != null ? 'Confidence ' + l.confidence + '. ' : '' %><%= l.status === 'rejected' ? 'Hidden. ' : '' %><%= l.evidence || '' %></span>
+          <%- include('partials/link-actions', { l: l, back: '/class/' + m.id }) %>
+        </li>
+        <% }) %>
+      </ul>
+    </section>
+    <% } %>
     <section class="now-panel">
       <p class="eyebrow">Now</p>
       <% if (m.now.city || m.now.work || m.now.bio) { %>

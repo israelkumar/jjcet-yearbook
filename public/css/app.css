@@ -276,3 +276,19 @@ dd { margin: 0; color: var(--ink); }
   .opening .stats-line { gap: .9rem 1.4rem; }
   .stats-line li { font-size: .62rem; letter-spacing: .12em; }
 }
+
+/* ---------- Social links ---------- */
+.links { margin: 0 0 1.6rem; }
+.link-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.link-list li { display: flex; flex-direction: column; gap: .3rem; }
+.social { display: inline-flex; align-items: center; gap: .6rem; min-height: 46px; padding: .55rem 1.1rem; border-radius: 999px; text-decoration: none; color: var(--ink); background: rgba(255,244,228,.06); border: 1px solid var(--panel-line); transition: border-color .2s, background .2s; }
+.social:hover { color: var(--ink); border-color: var(--gold); background: rgba(227,185,100,.1); }
+.social svg { width: 18px; height: 18px; color: var(--gold); }
+.tag { font-style: normal; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--panel-line); border-radius: 999px; padding: .1rem .5rem; }
+.link-actions { display: inline-flex; gap: .9rem; font-size: .82rem; }
+.admin-only { border: 1px dashed rgba(227,185,100,.3); border-radius: var(--radius); padding: 1rem 1.2rem; }
+.review-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
+.review-list li { display: grid; gap: .2rem; }
+.review-list a { word-break: break-all; }
+.table.spaced { margin-top: 1.25rem; }
+.table .evidence { max-width: 44ch; color: var(--ink-2); font-size: .85rem; }

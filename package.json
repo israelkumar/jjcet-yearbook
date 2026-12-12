@@ -10,7 +10,8 @@
     "create-admin": "node scripts/create-admin.js",
     "import-1998": "node scripts/import-1998.js",
     "test": "node --test test/*.test.js",
-    "import-portraits": "node scripts/import-portraits.js"
+    "import-portraits": "node scripts/import-portraits.js",
+    "import-links": "node scripts/import-links.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

@@ -78,6 +78,27 @@ async function createTables(db) {
     });
   }
 
+  if (!(await has('profile_links'))) {
+    await db.schema.createTable('profile_links', (t) => {
+      t.increments('id').primary();
+      t.string('member_id', 40).notNullable().references('members.id').onDelete('CASCADE');
+      t.string('platform', 20).notNullable(); // linkedin | facebook | instagram
+      t.string('url', 400).notNullable();
+      t.integer('confidence'); // 0-100 from the profile search
+      t.text('evidence');
+      // confirmed: checked by an admin or the classmate, shown to everyone
+      // suggested: high-confidence search match, shown with an "unconfirmed" tag
+      // pending:   lower-confidence match, visible only to admins until reviewed
+      // rejected:  hidden
+      t.string('status', 20).notNullable().defaultTo('pending');
+      t.string('source', 40);
+      t.string('reviewed_by', 60);
+      t.timestamp('reviewed_at');
+      t.timestamps(true, true);
+      t.unique(['member_id', 'url']);
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();
@@ -98,7 +119,7 @@ async function createTables(db) {
 // database owner, which bypasses RLS, so it is unaffected.
 async function lockDownPostgres(db) {
   if (db.client.config.client !== 'pg') return;
-  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log']) {
+  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links']) {
     await db.raw('alter table ?? enable row level security', [t]);
   }
 }

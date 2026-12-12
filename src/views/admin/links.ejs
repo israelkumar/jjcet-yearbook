@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Profile links</h1>
+  <p class="lead">Matches from the online profile search. Confirmed and high-confidence links show on profiles (high-confidence ones are tagged “unconfirmed”). Lower-confidence matches stay here until you check them.</p></header>
+<nav class="view-toggle" aria-label="Filter">
+  <% [['pending','Waiting for review'],['suggested','Shown, unconfirmed'],['confirmed','Confirmed'],['rejected','Hidden']].forEach(function (s) { %>
+  <a href="/admin/links?status=<%= s[0] %>" class="<%= show === s[0] ? 'on' : '' %>" <%= show === s[0] ? 'aria-current=page' : '' %>><%= s[1] %> (<%= counts[s[0]] || 0 %>)</a>
+  <% }) %>
+</nav>
+<table class="table spaced">
+  <thead><tr><th>Classmate</th><th>Link</th><th>Confidence</th><th>Why it might be them</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  <% rows.forEach(function (l) { %>
+    <tr>
+      <td><a href="/class/<%= l.member_id %>"><%= l.member_name %></a></td>
+      <td><a href="<%= l.url %>" target="_blank" rel="noopener noreferrer nofollow"><%= (platforms[l.platform] || {}).label || l.platform %></a></td>
+      <td><%= l.confidence != null ? l.confidence : '' %></td>
+      <td class="evidence"><%= l.evidence || '' %></td>
+      <td><%- include('../partials/link-actions', { l: l, back: '/admin/links?status=' + show }) %></td>
+    </tr>
+  <% }) %>
+  <% if (!rows.length) { %><tr><td colspan="5">Nothing here.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('../partials/foot') %>

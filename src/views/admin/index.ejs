@@ -4,8 +4,9 @@
   <li><b><%= counts.users %></b>accounts</li>
   <li><b><%= counts.pending %></b>still on a temporary password</li>
   <li><b><%= counts.members %></b>profiles in the yearbook</li>
+  <li><b><%= counts.links %></b>profile links waiting for review</li>
 </ul>
-<p class="actions"><a class="btn" href="/admin/users">Manage accounts</a> <a class="btn ghost" href="/admin/audit">Activity log</a></p>
+<p class="actions"><a class="btn" href="/admin/users">Manage accounts</a> <a class="btn ghost" href="/admin/links">Review profile links</a> <a class="btn ghost" href="/admin/audit">Activity log</a></p>
 <h2 class="minor">Recent activity</h2>
 <%- include('_audit-table', { rows: recent }) %>
 <%- include('../partials/foot') %>

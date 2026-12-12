@@ -1,0 +1,8 @@
+<span class="link-actions">
+  <% [['confirm', 'Confirm', l.status !== 'confirmed'], ['hide', 'Hide', l.status !== 'rejected'], ['restore', 'Back to review', l.status === 'rejected' || l.status === 'confirmed']].forEach(function (a) { if (!a[2]) return; %>
+  <form method="post" action="/admin/links/<%= l.id %>" class="inline">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="<%= a[0] %>"><input type="hidden" name="back" value="<%= back %>">
+    <button class="linkish"><%= a[1] %></button>
+  </form>
+  <% }) %>
+</span>

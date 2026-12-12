@@ -3,6 +3,7 @@ const express = require('express');
 const auth = require('../auth');
 const { presentMember } = require('../members');
 const { getStorage, validKey } = require('../storage');
+const { linksFor } = require('../links');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -59,6 +60,7 @@ module.exports = function yearbookRoutes(db) {
     res.render('member', {
       title: row.name,
       m: presentMember(row, req.user),
+      links: await linksFor(db, row.id, req.user),
       prev: i > 0 ? rows[i - 1] : null,
       next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null,
     });

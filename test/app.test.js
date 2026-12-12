@@ -63,7 +63,7 @@ async function login(username, password = 'correct horse battery') {
 before(async () => {
   db = getDb();
   if (process.env.TEST_DATABASE_URL) {
-    for (const t of ['sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
+    for (const t of ['profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
   }
   await migrate(db);
   await db('members').insert([
@@ -194,6 +194,33 @@ test('every action is in the activity log', async () => {
   for (const a of ['login', 'login_failed', 'password_changed', 'user_created', 'password_reset', 'user_updated', 'bulk_classmates_created']) {
     assert.ok(actions.includes(a), `missing ${a}: ${[...new Set(actions)]}`);
   }
+});
+
+test('profile links: classmates see confirmed and suggested only; admins review the rest', async () => {
+  const { platformFor } = require('../src/links');
+  assert.equal(platformFor('https://in.linkedin.com/in/someone'), 'linkedin');
+  assert.equal(platformFor('http://facebook.com/x'), null); // https only
+  assert.equal(platformFor('javascript:alert(1)'), null);
+  assert.equal(platformFor('https://evil.example/linkedin.com'), null);
+
+  await db('profile_links').insert([
+    { member_id: 'student_01', platform: 'linkedin', url: 'https://www.linkedin.com/in/test-high', confidence: 92, status: 'suggested' },
+    { member_id: 'student_01', platform: 'instagram', url: 'https://www.instagram.com/test-low', confidence: 20, status: 'pending' },
+  ]);
+  const classmate = (await login('newbie', 'a much better secret')).c;
+  const page = await classmate.get('/class/student_01');
+  assert.match(page.text, /test-high/);
+  assert.match(page.text, /unconfirmed/);
+  assert.doesNotMatch(page.text, /test-low/);
+
+  const { c } = await login('admin1');
+  const adminPage = await c.get('/class/student_01');
+  assert.match(adminPage.text, /test-low/);
+  const token = await c.csrf('/admin/links');
+  const low = await db('profile_links').where({ url: 'https://www.instagram.com/test-low' }).first();
+  await c.post(`/admin/links/${low.id}`, { _csrf: token, action: 'confirm', back: '/admin/links' });
+  assert.match((await classmate.get('/class/student_01')).text, /test-low/);
+  assert.equal((await classmate.post(`/admin/links/${low.id}`, { _csrf: token, action: 'hide' })).status, 403);
 });
 
 test('repeated failures are rate limited', async () => {
