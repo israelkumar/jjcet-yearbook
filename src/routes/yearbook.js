@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const auth = require('../auth');
+const config = require('../config');
 const { presentMember } = require('../members');
 const { getStorage, validKey } = require('../storage');
 const { linksFor } = require('../links');
@@ -35,6 +36,7 @@ module.exports = function yearbookRoutes(db) {
     res.render('home', {
       title: 'Home',
       students,
+      featured: students.find((p) => p.id === config.featuredId) || null,
       classCount: students.length,
       hometowns: new Set(students.map((p) => p.city1998).filter(Boolean)).size,
       pageCount: Number(pageCount),

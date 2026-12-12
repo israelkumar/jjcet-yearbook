@@ -44,4 +44,17 @@ async function thumb(storage, key, width) {
   return job;
 }
 
-module.exports = { thumb, pickWidth, available };
+// Makes the 320px copies of every portrait in the background at start-up, so the first visitor
+// to the home page does not wait for the photos to be fetched from the bucket and resized.
+async function warm(db, storage, extra = {}) {
+  if (!sharp) return 0;
+  const rows = await db('members').whereNotNull('photo_key').select('id', 'photo_key');
+  let done = 0;
+  await Promise.all(rows.map(async (r) => {
+    const widths = r.id === extra.featuredId ? [320, 480] : [320];
+    for (const w of widths) if (await thumb(storage, r.photo_key, w)) done++;
+  }));
+  return done;
+}
+
+module.exports = { thumb, pickWidth, available, warm };

@@ -16,13 +16,19 @@
       <li><b><%= pageCount %></b>Booklet pages</li>
     </ul>
   </div>
-  <div class="globe" data-globe aria-hidden="true">
+  <div class="globe" data-globe>
     <div class="globe-stage">
-      <div class="globe-ball">
-        <% students.forEach(function (p, i) { if (!p.thumbUrl) return; %>
+      <div class="globe-ball" aria-hidden="true">
+        <% students.forEach(function (p, i) { if (!p.thumbUrl || (featured && p.id === featured.id)) return; %>
         <a class="globe-tile" href="/class/<%= p.id %>" tabindex="-1" data-name="<%= p.name %>"><img src="<%= p.thumbUrl %>?w=320" alt="" width="320" height="420" decoding="async"></a>
         <% }) %>
       </div>
+      <% if (featured && featured.thumbUrl) { %>
+      <a class="globe-me" href="/class/<%= featured.id %>" data-name="<%= featured.name %>">
+        <span class="globe-me-photo"><img src="<%= featured.thumbUrl %>?w=480" alt="<%= featured.name %>" width="480" height="630" decoding="async"></span>
+        <span class="globe-me-name"><%= featured.name %></span>
+      </a>
+      <% } %>
     </div>
     <p class="globe-name" data-globe-name>Drag to spin · tap a face</p>
   </div>

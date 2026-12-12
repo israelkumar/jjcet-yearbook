@@ -29,6 +29,8 @@ const config = {
   isProd: env.NODE_ENV === 'production',
   appUrl: env.APP_URL || 'http://localhost:3000',
   sessionTtlMs: 1000 * 60 * 60 * 24 * 14, // 14 days
+  // The classmate shown in front of the home globe (member id).
+  featuredId: process.env.FEATURED_MEMBER_ID || 'student_08',
   // Shared passcode for the phone keypad (YEARBOOK_PIN, 4 to 8 digits). Unset = keypad off.
   // It signs people in as the limited "guest" account, never as an admin.
   pin: /^\d{4,8}$/.test(process.env.YEARBOOK_PIN || '') ? process.env.YEARBOOK_PIN : null,
