@@ -20,6 +20,7 @@ This is **phase 1 (foundation)** of the plan: individual accounts, roles, sign-i
 cp .env.example .env
 npm install
 npm run import-1998 -- "/path/to/college-memorobilia"   # folder with data/members.json and assets/
+npm run import-portraits -- "/path/to/portraits_hd_color" # optional: retouched HD colour portraits (--revert to undo)
 npm run create-admin -- isru "Isru"                      # prints a temporary password
 npm run dev                                              # http://localhost:3000
 npm test
