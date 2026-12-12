@@ -41,7 +41,7 @@ function client() {
       if (pair.endsWith('=')) cookie = ''; else cookie = pair;
     }
     const text = await res.text();
-    return { status: res.status, location: res.headers.get('location'), text };
+    return { status: res.status, location: res.headers.get('location'), type: res.headers.get('content-type'), text };
   }
   const csrf = async (url = '/account/password') => {
     const r = await req('GET', url);
@@ -267,4 +267,23 @@ test('phone passcode: repeated wrong codes are rate limited, and every try is lo
   assert.equal(good.status, 429, 'even the right code waits out the lockout');
   const actions = (await db('audit_log').select('action')).map((x) => x.action);
   for (const a of ['pin_failed', 'pin_login', 'pin_blocked']) assert.ok(actions.includes(a), a + ' is logged');
+});
+
+test('thumbnails: signed-out is sent to sign in; signed-in gets a small WebP', async () => {
+  const sharp = require('sharp');
+  const { getStorage } = require('../src/storage');
+  const source = await sharp({ create: { width: 640, height: 800, channels: 3, background: '#556677' } }).jpeg().toBuffer();
+  await getStorage().put('portraits-hd/thumbtest.jpg', source);
+  const out = await client().get('/thumb/portraits-hd/thumbtest.jpg?w=160');
+  assert.equal(out.status, 302);
+  assert.ok(out.location.startsWith('/login'));
+  await makeUser('thumbviewer', 'classmate');
+  const { c } = await login('thumbviewer');
+  const ok = await c.get('/thumb/portraits-hd/thumbtest.jpg?w=160');
+  assert.equal(ok.status, 200);
+  assert.equal(ok.type, 'image/webp');
+  const bad = await c.get('/thumb/..%2Fsecret.jpg');
+  assert.notEqual(bad.status, 200);
+  const missing = await c.get('/thumb/portraits-hd/nothing-here.jpg');
+  assert.equal(missing.status, 404);
 });

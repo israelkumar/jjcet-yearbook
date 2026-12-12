@@ -22,6 +22,10 @@ function localDriver() {
       await fs.promises.writeFile(full(key), buffer);
     },
     async exists(key) { return fs.existsSync(full(key)); },
+    // The whole file as a Buffer, or null when it is missing.
+    async read(key) {
+      try { return await fs.promises.readFile(full(key)); } catch { return null; }
+    },
     // Streams the file to the response.
     async send(key, res) {
       const file = full(key);
@@ -52,6 +56,12 @@ function s3Driver() {
     },
     async exists(key) {
       try { await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); return true; } catch { return false; }
+    },
+    async read(key) {
+      try {
+        const out = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+        return Buffer.from(await out.Body.transformToByteArray());
+      } catch { return null; }
     },
     // Redirects the signed-in browser to a 5-minute signed link.
     async send(key, res) {

@@ -108,6 +108,11 @@
     root.querySelector('[data-reel-prev]').addEventListener('click', function () { go(current - 1, true); });
     root.querySelector('[data-reel-next]').addEventListener('click', function () { go(current + 1, true); });
     if (playBtn) playBtn.addEventListener('click', function () { setPlaying(!playing); });
+    // The home page's "Start the carousel" button: begin at the first classmate and play.
+    root.addEventListener('reel:start', function () {
+      go(0, true);
+      if (!reduceMotion) setPlaying(true);
+    });
 
     cards.forEach(function (card, i) {
       card.addEventListener('click', function (e) {
