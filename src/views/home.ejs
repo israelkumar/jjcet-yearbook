@@ -1,17 +1,47 @@
 <%- include('partials/head', { bleed: true }) %>
-<section class="opening">
-  <% if (welcome) { %><p class="flash welcome">Your password is saved. Welcome to the yearbook, <%= user.displayName %>.</p><% } %>
-  <p class="eyebrow">J.J. College of Engineering &amp; Technology · Mechanical Engineering</p>
-  <h1 lang="ta" class="ta-title gold-text">நெஞ்சில் நிற்கும் நிழல்கள்</h1>
-  <p class="lead">Shadows that stay in our hearts. The memorabilia of the first batch, 1994 – 1998.</p>
-  <ul class="stats-line">
-    <li><b><%= classCount %></b>Graduates</li>
-    <li><b><%= hometowns %></b>Hometowns</li>
-    <li><b>4</b>Years</li>
-    <li><b><%= pageCount %></b>Booklet pages</li>
-  </ul>
+<section class="hero-home">
+  <div class="hero-text">
+    <% if (welcome) { %><p class="flash welcome">Your password is saved. Welcome to the yearbook, <%= user.displayName %>.</p><% } %>
+    <p class="eyebrow">J.J. College of Engineering &amp; Technology · Mechanical Engineering</p>
+    <h1 lang="ta" class="ta-title gold-text">நெஞ்சில் நிற்கும் நிழல்கள்</h1>
+    <p class="lead">Shadows that stay in our hearts. The memorabilia of the first batch, 1994 – 1998.</p>
+    <p class="actions">
+      <a class="btn" href="#reel" data-start-reel>Start the carousel <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn ghost" href="/class?view=grid">See everyone</a>
+    </p>
+    <ul class="stats-line">
+      <li><b><%= classCount %></b>Graduates</li>
+      <li><b><%= hometowns %></b>Hometowns</li>
+      <li><b>4</b>Years</li>
+      <li><b><%= pageCount %></b>Booklet pages</li>
+    </ul>
+  </div>
+  <div class="globe" data-globe>
+    <div class="globe-stage">
+      <div class="globe-ball" aria-hidden="true">
+        <% students.forEach(function (p, i) { if (!p.thumbUrl || (featured && p.id === featured.id)) return; %>
+        <a class="globe-tile" href="/class/<%= p.id %>" tabindex="-1" data-name="<%= p.name %>"><img src="<%= p.thumbUrl %>?w=320" alt="" width="320" height="420" decoding="async"></a>
+        <% }) %>
+      </div>
+      <% if (featured && featured.thumbUrl) { %>
+      <a class="globe-me" href="/class/<%= featured.id %>" data-name="<%= featured.name %>">
+        <span class="globe-me-photo"><img src="<%= featured.thumbUrl %>?w=480" alt="<%= featured.name %>" width="480" height="630" decoding="async"></span>
+      </a>
+      <% } %>
+    </div>
+    <p class="globe-name" data-globe-name>Drag to spin · tap a face</p>
+  </div>
 </section>
-<%- include('partials/reel', { people: students, label: 'The class of 1998' }) %>
+<%- include('partials/reel', { people: students, label: 'The class of 1998', reelId: 'reel', autoplay: false }) %>
+<section class="college" aria-labelledby="college-h">
+  <div class="college-photo"><img src="/static/img/jjcet-building.webp" alt="The J.J. College of Engineering and Technology building: three storeys, a central glass tower and the JJ gable" width="1252" height="800" loading="lazy" decoding="async"></div>
+  <div class="college-text">
+    <p class="eyebrow">Our college</p>
+    <h2 id="college-h">J.J. College of Engineering &amp; Technology</h2>
+    <p class="lead">Ammapet, Poolangulathupatti, Trichy. Where the first Mechanical batch began in 1994.</p>
+    <p class="actions"><a class="btn ghost" href="/booklet">Open the 1998 booklet</a></p>
+  </div>
+</section>
 <div class="page tight-top">
   <div class="rule">The chapters</div>
   <ol class="chapters">

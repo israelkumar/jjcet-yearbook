@@ -1,7 +1,51 @@
 <%- include('partials/head') %>
+<div class="lock" data-lock>
+  <div class="lock-top"><span class="lock-chip">Private yearbook</span></div>
+  <div class="lock-mid">
+    <img class="lock-crest" src="/static/img/jjcet-crest.webp" width="112" height="112" alt="J.J. College of Engineering &amp; Technology crest">
+    <h1 class="lock-title"><span>JJCET</span><span class="lock-year">1994</span><span>Year Book</span></h1>
+    <p class="lock-sub">J.J. College of Engineering &amp; Technology, Trichy</p>
+  </div>
+  <div class="lock-slide" data-lock-slide>
+    <span class="lock-slide-label">slide to unlock</span>
+    <button type="button" class="lock-knob" data-lock-knob aria-label="Unlock the yearbook. Drag to the right, or press Enter.">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <span class="lock-bar" aria-hidden="true"></span>
+  <% if (pinLength) { %>
+  <div class="pin" data-pin data-len="<%= pinLength %>">
+    <img class="pin-crest" src="/static/img/jjcet-crest.webp" width="92" height="92" alt="">
+    <p class="pin-tamil" lang="ta">நெஞ்சில் நிற்கும் நிழல்கள்</p>
+    <h2 class="pin-title">Enter passcode</h2>
+    <div class="pin-dots" data-pin-dots role="img" aria-label="0 of <%= pinLength %> digits entered">
+      <% for (let i = 0; i < pinLength; i++) { %><span class="pin-dot"></span><% } %>
+    </div>
+    <p class="pin-msg" data-pin-msg role="alert"></p>
+    <div class="pin-pad">
+        <button type="button" class="pin-key" data-key="1" aria-label="1"><span>1</span><small aria-hidden="true">&nbsp;</small></button>
+        <button type="button" class="pin-key" data-key="2" aria-label="2"><span>2</span><small aria-hidden="true">ABC</small></button>
+        <button type="button" class="pin-key" data-key="3" aria-label="3"><span>3</span><small aria-hidden="true">DEF</small></button>
+        <button type="button" class="pin-key" data-key="4" aria-label="4"><span>4</span><small aria-hidden="true">GHI</small></button>
+        <button type="button" class="pin-key" data-key="5" aria-label="5"><span>5</span><small aria-hidden="true">JKL</small></button>
+        <button type="button" class="pin-key" data-key="6" aria-label="6"><span>6</span><small aria-hidden="true">MNO</small></button>
+        <button type="button" class="pin-key" data-key="7" aria-label="7"><span>7</span><small aria-hidden="true">PQRS</small></button>
+        <button type="button" class="pin-key" data-key="8" aria-label="8"><span>8</span><small aria-hidden="true">TUV</small></button>
+        <button type="button" class="pin-key" data-key="9" aria-label="9"><span>9</span><small aria-hidden="true">WXYZ</small></button>
+        <span></span>
+        <button type="button" class="pin-key" data-key="0" aria-label="0"><span>0</span><small aria-hidden="true">&nbsp;</small></button>
+        <span></span>
+    </div>
+    <div class="pin-foot">
+      <button type="button" class="pin-text" data-pin-back>Cancel</button>
+    </div>
+    <button type="button" class="pin-alt" data-pin-alt>Sign in with a username instead</button>
+  </div>
+  <% } %>
+</div>
 <section class="login">
   <div class="login-card">
-    <div class="crest" aria-hidden="true">JJ</div>
+    <img class="login-crest" src="/static/img/jjcet-crest.webp" width="88" height="88" alt="J.J. College of Engineering &amp; Technology crest">
     <p class="eyebrow">Memorabilia of the first batch</p>
     <h1 lang="ta" class="ta-title gold-text">நெஞ்சில் நிற்கும் நிழல்கள்</h1>
     <p class="sub">J.J. College of Engineering &amp; Technology, Trichy<br>Mechanical Engineering · 1994–1998</p>
