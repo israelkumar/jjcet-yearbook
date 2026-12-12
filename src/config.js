@@ -30,7 +30,8 @@ const config = {
   appUrl: env.APP_URL || 'http://localhost:3000',
   sessionTtlMs: 1000 * 60 * 60 * 24 * 14, // 14 days
   db: {
-    client: env.DB_CLIENT || 'sqlite',
+    client: env.DB_CLIENT || 'sqlite', // sqlite | postgres | mysql
+    url: env.DATABASE_URL, // postgres connection string (Supabase: Connect > Session pooler)
     sqliteFile: resolve(env.SQLITE_FILE || './data/yearbook.sqlite'),
     host: env.DB_HOST || 'localhost',
     port: Number(env.DB_PORT) || 3306,
@@ -41,11 +42,13 @@ const config = {
   storage: {
     driver: env.STORAGE_DRIVER || 'local',
     localDir: resolve(env.LOCAL_STORAGE_DIR || './data/media'),
-    r2: {
-      accountId: env.R2_ACCOUNT_ID,
-      accessKeyId: env.R2_ACCESS_KEY_ID,
-      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-      bucket: env.R2_BUCKET,
+    // Any S3-compatible store: Supabase Storage (default plan) or Cloudflare R2.
+    s3: {
+      endpoint: env.S3_ENDPOINT || (env.R2_ACCOUNT_ID ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : undefined),
+      region: env.S3_REGION || 'auto',
+      accessKeyId: env.S3_ACCESS_KEY_ID || env.R2_ACCESS_KEY_ID,
+      secretAccessKey: env.S3_SECRET_ACCESS_KEY || env.R2_SECRET_ACCESS_KEY,
+      bucket: env.S3_BUCKET || env.R2_BUCKET,
     },
   },
 };

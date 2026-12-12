@@ -12,12 +12,12 @@ function createApp(db) {
   app.set('trust proxy', 1); // Hostinger and Cloudflare sit in front of the app
   app.disable('x-powered-by');
 
-  const r2Host = config.storage.r2.accountId ? `https://*.r2.cloudflarestorage.com` : null;
+  const mediaHost = require('./storage').mediaOrigin();
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:', ...(r2Host ? [r2Host] : [])],
+        imgSrc: ["'self'", 'data:', ...(mediaHost ? [mediaHost] : [])],
         styleSrc: ["'self'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         scriptSrc: ["'self'"],

@@ -6,8 +6,14 @@ const os = require('node:os');
 const path = require('node:path');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'yb-test-'));
-process.env.DB_CLIENT = 'sqlite';
-process.env.SQLITE_FILE = path.join(tmp, 'test.sqlite');
+// TEST_DATABASE_URL=postgresql://... runs the same tests against Postgres (wipes that database's tables).
+if (process.env.TEST_DATABASE_URL) {
+  process.env.DB_CLIENT = 'postgres';
+  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+} else {
+  process.env.DB_CLIENT = 'sqlite';
+  process.env.SQLITE_FILE = path.join(tmp, 'test.sqlite');
+}
 process.env.STORAGE_DRIVER = 'local';
 process.env.LOCAL_STORAGE_DIR = path.join(tmp, 'media');
 
@@ -56,6 +62,9 @@ async function login(username, password = 'correct horse battery') {
 
 before(async () => {
   db = getDb();
+  if (process.env.TEST_DATABASE_URL) {
+    for (const t of ['sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
+  }
   await migrate(db);
   await db('members').insert([
     { id: 'student_01', card_no: 1, category: 'student', name: 'R. Arun', nickname: 'Gentleman', dob: '21-06-1976', guardian: 'S/o A. Testparent', address_1998: '12, Test Street, Sampletown', city_1998: 'Trichy', title_1998: 'Peace in Face', photo_key: 'portraits/student_01.jpg' },

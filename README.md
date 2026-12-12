@@ -7,8 +7,8 @@ This is **phase 1 (foundation)** of the plan: individual accounts, roles, sign-i
 ## How it works
 
 - **Node.js + Express**, server-rendered pages (EJS), no front-end build step.
-- **Database:** MySQL in production (Hostinger), SQLite for local development. Tables are created automatically at start-up.
-- **Photos:** a private Cloudflare R2 bucket in production, a local folder in development. Every photo goes through `/media/...`, which checks the visitor is signed in and then sends a 5-minute signed link.
+- **Database:** Postgres on Supabase in production, SQLite for local development (MySQL also supported). Tables are created automatically at start-up.
+- **Photos:** a private Supabase Storage bucket in production (any S3-compatible store works, such as Cloudflare R2), a local folder in development. Every photo goes through `/media/...`, which checks the visitor is signed in and then sends a 5-minute signed link.
 - **Accounts:** no public sign-up. The admin creates accounts and gets a temporary password to hand out; each person must choose their own at first sign-in. Passwords are stored as bcrypt hashes.
 - **Roles:** admin, editor, classmate, guest.
 - **Privacy defaults:** classmates see each other's birthday (day and month), hometown, nickname and 1998 title. The 1998 home address and parent's name are visible only to admins and to the person themselves.
@@ -26,23 +26,31 @@ npm run dev                                              # http://localhost:3000
 npm test
 ```
 
-## Deploy to Hostinger (yearbook.aiwithisrael.com)
+## Deploy: Hostinger app + Supabase (yearbook.aiwithisrael.com)
 
-1. **Cloudflare R2.** In the Cloudflare dashboard, create a bucket (for example `jjcet-yearbook`), keep it private, and create an R2 API token with *Object Read & Write* on that bucket. Note the account ID, access key ID and secret.
-2. **MySQL.** In Hostinger hPanel, go to *Databases → MySQL* and create a database and user. Note the host, name, user and password.
-3. **Subdomain app.** In hPanel, add a new website of type *Node.js Web App* for `yearbook.aiwithisrael.com`, connect this GitHub repository, choose the *Express* preset, Node 22, start command `npm start`.
-4. **Environment variables** (hPanel, app settings):
+The app runs on Hostinger; the database **and** the photos live in one Supabase project (Postgres + Storage through its S3-compatible endpoint).
+
+1. **Supabase project.** Create a project (Mumbai `ap-south-1` region is closest to most classmates). Save the database password.
+2. **Database URL.** Project → *Connect* → **Session pooler** connection string (works over IPv4, which Hostinger needs). It looks like `postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`.
+3. **Photo bucket.** *Storage* → *New bucket* named `yearbook`, **private** (public off).
+4. **S3 keys.** *Storage* → *S3 configuration*: copy the endpoint (`https://<ref>.storage.supabase.co/storage/v1/s3`) and region, then *New access key* and copy the Access Key ID and Secret.
+5. **Hostinger app.** hPanel → *Websites* → *Add website* → *Node.js Web App* for `yearbook.aiwithisrael.com`, connect this GitHub repo, *Express* preset, Node 22, start command `npm start`.
+6. **Environment variables** in the Hostinger app:
    `NODE_ENV=production`, `APP_URL=https://yearbook.aiwithisrael.com`,
-   `DB_CLIENT=mysql`, `DB_HOST`, `DB_PORT=3306`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`,
-   `STORAGE_DRIVER=r2`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
-5. **Load the 1998 content and the first admin** once, from your computer, with the same production variables in a local `.env` (MySQL must allow remote access from your IP in hPanel → *Remote MySQL*):
+   `DB_CLIENT=postgres`, `DATABASE_URL`,
+   `STORAGE_DRIVER=s3`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET=yearbook`.
+7. **Load the 1998 content and the first admin** once, from your computer, with the same values in a local `.env`:
    ```bash
    npm run import-1998 -- "/path/to/college-memorobilia"
    npm run create-admin -- isru "Isru"
    ```
-6. Open the site, sign in with the temporary password and choose your own. Then use **Admin → Accounts → Create accounts for the 44 graduates** and save the list of temporary passwords it shows (it is shown once).
+8. Open the site, sign in with the temporary password and choose your own. Then **Admin → Accounts → Create accounts for the 44 graduates** and save the temporary passwords it shows (shown once).
 
-The 1998 data and photos are personal information and are deliberately **not** stored in this repository (see `.gitignore`); they live only in the database and the R2 bucket.
+Note: Supabase pauses free projects after a week with no activity; a paid plan, or regular visits, avoids that.
+
+Tests run on SQLite by default; `TEST_DATABASE_URL=postgresql://... npm test` runs them against Postgres.
+
+The 1998 data and photos are personal information and are deliberately **not** stored in this repository (see `.gitignore`); they live only in the database and the private storage bucket.
 
 ## Project layout
 
@@ -53,7 +61,7 @@ src/
   config.js        settings from environment variables / .env
   db.js, migrate.js
   auth.js          passwords, sessions, CSRF, roles, sign-in rate limit
-  storage.js       R2 or local photo storage
+  storage.js       S3-compatible (Supabase Storage) or local photo storage
   members.js       privacy rules for profiles
   usernames.js     "S. Arun Kumar" -> arunkumar.s
   routes/          auth, admin, yearbook pages and /media

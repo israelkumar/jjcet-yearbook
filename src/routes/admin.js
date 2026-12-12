@@ -56,10 +56,9 @@ module.exports = function adminRoutes(db) {
     if (form.member_id && await db('users').where({ member_id: form.member_id }).first()) return fail('That classmate already has an account.');
 
     const password = auth.tempPassword();
-    const [id] = await db('users').insert({ ...form, password_hash: await auth.hashPassword(password), must_change_password: true });
+    await db('users').insert({ ...form, password_hash: await auth.hashPassword(password), must_change_password: true });
     await audit(db, req, 'user_created', form.username, { role: form.role });
     res.render('admin/credentials', { title: 'Account created', creds: [{ username: form.username, display_name: form.display_name, password }], csv: null });
-    void id;
   });
 
   // Creates one classmate account for every graduate who has none yet.

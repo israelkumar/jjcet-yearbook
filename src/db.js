@@ -9,7 +9,16 @@ let instance;
 function getDb() {
   if (instance) return instance;
   const { db } = config;
-  if (db.client === 'mysql') {
+  if (db.client === 'postgres') {
+    if (!db.url) throw new Error('DB_CLIENT=postgres needs DATABASE_URL.');
+    const local = /@(localhost|127\.0\.0\.1)[:/]/.test(db.url);
+    instance = knexFactory({
+      client: 'pg',
+      // Supabase requires TLS; its pooler certificate is not in Node's default CA list.
+      connection: { connectionString: db.url, ssl: local ? false : { rejectUnauthorized: false } },
+      pool: { min: 0, max: 5 },
+    });
+  } else if (db.client === 'mysql') {
     instance = knexFactory({
       client: 'mysql2',
       connection: {

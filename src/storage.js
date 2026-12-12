@@ -1,5 +1,5 @@
 'use strict';
-// Photo storage. "r2" uses a private Cloudflare R2 bucket and short-lived signed links;
+// Photo storage. "s3" uses a private S3-compatible bucket (Supabase Storage or Cloudflare R2) and short-lived signed links;
 // "local" keeps files on disk for development.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -34,27 +34,26 @@ function localDriver() {
   };
 }
 
-function r2Driver() {
+function s3Driver() {
   const { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
   const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
-  const { accountId, accessKeyId, secretAccessKey, bucket } = config.storage.r2;
-  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) {
-    throw new Error('R2 storage needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET.');
+  const { endpoint, region, accessKeyId, secretAccessKey, bucket } = config.storage.s3;
+  if (!endpoint || !accessKeyId || !secretAccessKey || !bucket) {
+    throw new Error('S3 storage needs S3_ENDPOINT, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and S3_BUCKET.');
   }
   const client = new S3Client({
-    region: 'auto',
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    endpoint, region, forcePathStyle: true,
     credentials: { accessKeyId, secretAccessKey },
   });
   return {
-    name: 'r2',
+    name: 's3',
     async put(key, buffer) {
       await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: buffer, ContentType: mimeFor(key) }));
     },
     async exists(key) {
       try { await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); return true; } catch { return false; }
     },
-    // Redirects the logged-in browser to a 5-minute signed link.
+    // Redirects the signed-in browser to a 5-minute signed link.
     async send(key, res) {
       const url = await getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 300 });
       res.set('Cache-Control', 'private, max-age=240');
@@ -64,10 +63,16 @@ function r2Driver() {
   };
 }
 
+// Origin that signed photo links point to, for the Content Security Policy.
+function mediaOrigin() {
+  if (config.storage.driver === 'local' || !config.storage.s3.endpoint) return null;
+  try { return new URL(config.storage.s3.endpoint).origin; } catch { return null; }
+}
+
 let driver;
 function getStorage() {
-  if (!driver) driver = config.storage.driver === 'r2' ? r2Driver() : localDriver();
+  if (!driver) driver = ['s3', 'r2', 'supabase'].includes(config.storage.driver) ? s3Driver() : localDriver();
   return driver;
 }
 
-module.exports = { getStorage, validKey, mimeFor };
+module.exports = { getStorage, validKey, mimeFor, mediaOrigin };
