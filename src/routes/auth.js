@@ -90,11 +90,15 @@ module.exports = function authRoutes(db) {
     res.redirect('/login');
   });
 
-  r.get('/account/password', auth.requireLogin, (req, res) => {
+  // Guest accounts are shared, so nobody using one can change its password.
+  const notGuest = (req, res, next) => (req.user.role === 'guest' && !req.user.mustChangePassword
+    ? res.status(403).render('error', { title: 'Not allowed', message: 'The guest account cannot change its password.' }) : next());
+
+  r.get('/account/password', auth.requireLogin, notGuest, (req, res) => {
     res.render('password', { title: 'Choose a password', error: null, forced: req.user.mustChangePassword, minLength: auth.MIN_PASSWORD });
   });
 
-  r.post('/account/password', auth.requireLogin, async (req, res) => {
+  r.post('/account/password', auth.requireLogin, notGuest, async (req, res) => {
     const { current, password, confirm } = req.body;
     const render = (error, status = 400) => res.status(status).render('password', {
       title: 'Choose a password', error, forced: req.user.mustChangePassword, minLength: auth.MIN_PASSWORD,

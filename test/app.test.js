@@ -343,6 +343,22 @@ test('signing in lands a classmate on their own page, others on home, and a foll
   assert.equal(r.location, '/quotes');
 });
 
+test('guest accounts never see addresses, even when shared, and cannot change their password', async () => {
+  await makeUser('visitor', 'guest');
+  await db('members').where({ id: 'student_01' }).update({ show_address_1998: true });
+  const classmate = (await login('newbie', 'a much better secret')).c;
+  assert.match((await classmate.get('/class/student_01')).text, /Test Street/); // shared on purpose
+  const g = (await login('visitor')).c;
+  const page = await g.get('/class/student_01');
+  assert.equal(page.status, 200);
+  assert.doesNotMatch(page.text, /Test Street/);
+  assert.doesNotMatch(page.text, /Testparent/);
+  assert.doesNotMatch(page.text, /Add your links/);
+  assert.equal((await g.get('/account/password')).status, 403);
+  assert.equal((await g.get('/admin')).status, 403);
+  await db('members').where({ id: 'student_01' }).update({ show_address_1998: false });
+});
+
 test('repeated failures are rate limited', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;
