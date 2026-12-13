@@ -78,10 +78,12 @@ module.exports = function authRoutes(db) {
     const user = await pinGuest();
     if (user.locked) return res.status(403).json({ ok: false, error: 'Passcode sign-in is switched off. Use a username.' });
     auth.pinSuccess(req.ip);
-    await db('users').where({ id: user.id }).update({ last_login_at: new Date() });
-    await auth.createSession(db, res, user.id);
     req.user = { id: user.id, username: user.username };
-    await audit(db, req, 'pin_login', 'pin-guest');
+    await Promise.all([
+      db('users').where({ id: user.id }).update({ last_login_at: new Date() }),
+      auth.createSession(db, res, user.id),
+      audit(db, req, 'pin_login', 'pin-guest'),
+    ]);
     res.json({ ok: true, next });
   });
 

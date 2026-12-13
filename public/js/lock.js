@@ -14,6 +14,7 @@
   var label = lock.querySelector('.lock-slide-label');
   var pinPane = lock.querySelector('[data-pin]');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var usedKeyboard = false;
 
   function setInert(on) {
     [login, skip].forEach(function (el) {
@@ -42,6 +43,10 @@
     });
     setTimeout(function () { if (root.classList.contains('lock-leaving')) finish(); }, 800); // safety net
   }
+
+  // "Skip to login" goes straight to the username form, with no slide and no keypad.
+  var skipBtn = lock.querySelector('[data-lock-skip]');
+  if (skipBtn) skipBtn.addEventListener('click', leave);
 
   // ---- slide to unlock ----
   var startX = null, startLeft = 0, max = 0, x = 0, moved = false;
@@ -82,6 +87,7 @@
   knob.addEventListener('pointercancel', release);
   knob.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+      usedKeyboard = true;
       e.preventDefault(); measure(); paint(max); slideDone();
     }
   });
@@ -111,8 +117,13 @@
   function showPin() {
     lock.classList.add('is-pin');
     digits = ''; msg.textContent = ''; render();
-    var first = pinPane.querySelector('[data-key="1"]');
-    if (first) first.focus({ preventScroll: true });
+    // Touch users get a clean keypad. Only someone using a keyboard gets key 1 focused.
+    if (usedKeyboard) {
+      var first = pinPane.querySelector('[data-key="1"]');
+      if (first) first.focus({ preventScroll: true });
+    } else if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
   }
   function showSlide() {
     lock.classList.remove('is-pin');
@@ -155,9 +166,13 @@
     if (digits.length) { digits = digits.slice(0, -1); render(); } else { showSlide(); }
   }
 
+  pinPane.addEventListener('pointerdown', function (e) {
+    var k = e.target.closest('[data-key]');
+    if (k) { e.preventDefault(); press(k.getAttribute('data-key')); }
+  });
   pinPane.addEventListener('click', function (e) {
     var k = e.target.closest('[data-key]');
-    if (k) press(k.getAttribute('data-key'));
+    if (k && e.detail === 0) press(k.getAttribute('data-key')); // keyboard (Enter or Space) on a focused key
   });
   backBtn.addEventListener('click', del);
   altBtn.addEventListener('click', function () { if (!busy) leave(); });
