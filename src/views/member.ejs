@@ -20,6 +20,19 @@
     </dl>
     <% if (m.privateFieldsShownBecause) { %><p class="note">Family and address are hidden from classmates. You see them because <%= m.privateFieldsShownBecause === 'admin' ? 'you are an admin' : 'this is your page' %>.</p><% } %>
     <% if (m.sourcePage) { %><p><a href="/booklet#page-<%= m.sourcePage %>">See the original booklet page</a></p><% } %>
+    <% if (m.whatsappUrl || (canManage && m.hasPhone)) { %>
+    <section class="whatsapp" id="whatsapp" aria-label="WhatsApp">
+      <% if (m.whatsappUrl) { %>
+      <a class="social wa" href="<%= m.whatsappUrl %>" target="_blank" rel="noopener noreferrer nofollow"><%- include('partials/link-icon', { platform: 'whatsapp' }) %><span>Message <%= m.name.split(' ').slice(-1)[0] %> on WhatsApp</span><span class="sr-only">(opens WhatsApp in a new tab)</span></a>
+      <% } %>
+      <% if (canManage && m.hasPhone) { %>
+      <form method="post" action="/class/<%= m.id %>/whatsapp" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="show" value="<%= m.showPhone ? '0' : '1' %>">
+        <button class="linkish"><%= m.showPhone ? 'Hide my WhatsApp button from classmates' : 'Show my WhatsApp button to classmates' %></button>
+      </form>
+      <% } %>
+    </section>
+    <% } %>
     <% var shown = links.filter(function (l) { return l.status === 'confirmed' || l.status === 'suggested'; }); %>
     <% var review = links.filter(function (l) { return l.status === 'pending' || l.status === 'rejected'; }); %>
     <% if (shown.length) { %>

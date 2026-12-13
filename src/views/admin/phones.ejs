@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>WhatsApp numbers</h1>
+  <p class="lead"><%= have %> classmates have a number. Signed-in classmates see a WhatsApp button on that person's page; the number is inside the button's link. The passcode guest sees nothing, and each person can hide their own button.</p></header>
+<% if (flash) { %><p class="note" role="status"><%= flash %></p><% } %>
+<form method="post" action="/admin/phones/import">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label class="form">Paste CSV with two columns: member_id,phone<textarea name="csv" rows="8" required></textarea></label>
+  <button class="btn">Save numbers</button>
+</form>
+<%- include('../partials/foot') %>

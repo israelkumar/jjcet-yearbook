@@ -32,6 +32,10 @@ function presentMember(row, viewer) {
     privateFieldsShownBecause: full && !(row.show_address_1998) ? (viewer.role === 'admin' ? 'admin' : 'self') : null,
     photoUrl: row.photo_key ? `/media/${row.photo_key}` : null,
     thumbUrl: row.photo_key ? `/thumb/${row.photo_key}` : null,
+    // The number itself is never sent to a page: only a wa.me link, and not to the passcode guest.
+    whatsappUrl: row.phone && viewer && viewer.role !== 'guest' && (row.show_phone || full) ? 'https://wa.me/' + row.phone : null,
+    hasPhone: Boolean(row.phone),
+    showPhone: Boolean(row.show_phone),
     sourcePage: row.source_page,
     now: {
       city: row.now_city, country: row.now_country, work: row.now_work, bio: row.now_bio,

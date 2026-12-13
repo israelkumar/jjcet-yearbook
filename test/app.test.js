@@ -302,6 +302,37 @@ test('suggested links: the classmate can confirm or reject them, others cannot',
   assert.doesNotMatch((await other.get('/class/student_01')).text, /arun\.maybe/);
 });
 
+test('whatsapp: button for signed-in classmates, not guests; the person can hide it', async () => {
+  const { normalizePhone } = require('../src/phone');
+  assert.equal(normalizePhone('+91 98765 43210'), '919876543210');
+  assert.equal(normalizePhone('098765 43210'), '919876543210');
+  assert.equal(normalizePhone('12'), null);
+
+  const admin = (await login('admin1')).c;
+  const token = await admin.csrf('/admin/phones');
+  const r = await admin.post('/admin/phones/import', { _csrf: token, csv: 'member_id,phone\nstudent_01,+91 98765 43210\nnope,+91 98765 43211\nstudent_02,12' });
+  assert.match(decodeURIComponent(r.location), /Saved 1 numbers, skipped 2/);
+
+  const other = (await login('newbie', 'a much better secret')).c;
+  assert.match((await other.get('/class/student_01')).text, /https:\/\/wa\.me\/919876543210/);
+  assert.doesNotMatch((await other.get('/class/student_02')).text, /wa\.me/);
+  // the passcode guest never sees it
+  const guest = client();
+  await guest.post('/pin', { pin: '1994' });
+  const gp = await guest.get('/class/student_01');
+  assert.equal(gp.status, 200);
+  assert.doesNotMatch(gp.text, /wa\.me/);
+
+  const owner = (await login('arun.r')).c;
+  const t = await owner.csrf('/class/student_01');
+  assert.match((await owner.get('/class/student_01')).text, /Hide my WhatsApp button/);
+  assert.equal((await other.post('/class/student_01/whatsapp', { _csrf: await other.csrf('/class/student_01'), show: '0' })).status, 403);
+  await owner.post('/class/student_01/whatsapp', { _csrf: t, show: '0' });
+  assert.doesNotMatch((await other.get('/class/student_01')).text, /wa\.me/);
+  assert.match((await owner.get('/class/student_01')).text, /Show my WhatsApp button/);
+  assert.equal((await other.post('/admin/phones/import', { _csrf: await other.csrf('/class/student_01'), csv: 'member_id,phone\nstudent_02,919876543299' })).status, 403);
+});
+
 test('repeated failures are rate limited', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;
