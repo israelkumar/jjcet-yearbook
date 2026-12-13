@@ -43,6 +43,10 @@
     setTimeout(function () { if (root.classList.contains('lock-leaving')) finish(); }, 800); // safety net
   }
 
+  // "Skip to login" goes straight to the username form, with no slide and no keypad.
+  var skipBtn = lock.querySelector('[data-lock-skip]');
+  if (skipBtn) skipBtn.addEventListener('click', leave);
+
   // ---- slide to unlock ----
   var startX = null, startLeft = 0, max = 0, x = 0, moved = false;
   function measure() {
