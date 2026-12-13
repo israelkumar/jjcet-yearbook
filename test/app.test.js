@@ -267,6 +267,19 @@ test('social links: only the classmate themselves or an admin can add and remove
   assert.equal(await db('profile_links').where({ member_id: 'student_02' }).first(), undefined);
 });
 
+test('links import: everything lands as waiting for review, even high confidence', async () => {
+  const { c } = await login('admin1');
+  const token = await c.csrf('/admin/links');
+  const csv = 'member_id,candidate_url,confidence,evidence\nstudent_02,https://www.linkedin.com/in/lathe-import,95,"Says JJ College, Trichy"\nstudent_02,https://evil.example/x,90,bad\nnope,https://www.linkedin.com/in/ghost,90,no member';
+  const r = await c.post('/admin/links/import', { _csrf: token, csv });
+  assert.match(decodeURIComponent(r.location), /Added 1 for review, skipped 2/);
+  const row = await db('profile_links').where({ url: 'https://www.linkedin.com/in/lathe-import' }).first();
+  assert.equal(row.status, 'pending');
+  const classmate = (await login('newbie', 'a much better secret')).c;
+  assert.doesNotMatch((await classmate.get('/class/student_02')).text, /lathe-import/);
+  assert.equal((await classmate.post('/admin/links/import', { _csrf: await classmate.csrf('/class/student_02'), csv })).status, 403);
+});
+
 test('repeated failures are rate limited', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;
