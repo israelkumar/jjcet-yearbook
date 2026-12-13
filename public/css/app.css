@@ -400,7 +400,8 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .pin-pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 14px 22px; justify-content: center; margin-top: 4px; }
 .pin-key { width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%; display: grid; align-content: center; justify-items: center; background: rgba(255, 255, 255, .11); color: #f6f1e8; font: 500 2rem/1 var(--sans); cursor: pointer; touch-action: manipulation; transition: background-color .1s; -webkit-tap-highlight-color: transparent; }
 .pin-key small { font-size: .6rem; font-weight: 600; letter-spacing: .18em; line-height: 1; margin-top: 2px; opacity: .8; min-height: .6rem; }
-.pin-key:active { background: rgba(255, 255, 255, .38); }
+.pin-key { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .3s; user-select: none; -webkit-user-select: none; }
+.pin-key:active { background: rgba(255, 255, 255, .38); transition: none; }
 .pin-key:focus-visible { outline: 2px solid #ffc933; outline-offset: 3px; }
 .pin-foot { display: flex; justify-content: flex-end; width: calc(3 * 76px + 2 * 22px); }
 .pin-text, .pin-alt { background: none; border: 0; color: #f6f1e8; font: 500 1.05rem var(--sans); min-height: 44px; padding: 0 6px; cursor: pointer; }
