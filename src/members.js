@@ -16,7 +16,7 @@ function formatBirthday(dob, showYear) {
 // viewer: req.user. Admins (and the classmate themselves) see everything.
 function presentMember(row, viewer) {
   const full = viewer && (viewer.role === 'admin' || viewer.memberId === row.id);
-  const showAddress = full || Boolean(row.show_address_1998);
+  const showAddress = full || (Boolean(row.show_address_1998) && !(viewer && viewer.role === 'guest'));
   return {
     id: row.id,
     cardNo: row.card_no,
