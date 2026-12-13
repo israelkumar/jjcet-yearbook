@@ -455,3 +455,5 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .linkish.danger{color:#ff8a80}
 
 .import{margin:18px 0}.import summary{cursor:pointer;color:var(--accent)}.import textarea{width:100%;min-height:140px}
+
+.verify{margin:0;font-size:.85rem;color:var(--muted)}
