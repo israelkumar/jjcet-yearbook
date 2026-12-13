@@ -12,6 +12,7 @@ const memberCache = require('../membercache');
 module.exports = function adminRoutes(db) {
   const r = express.Router();
   r.use(auth.requireLogin, auth.requireRole('admin'));
+  r.use((req, res, next) => { res.locals.siteUrl = `${req.protocol}://${req.get('host')}`; next(); });
 
   const memberOptions = () => db('members').orderBy('card_no').select('id', 'name', 'category');
 
@@ -120,7 +121,8 @@ module.exports = function adminRoutes(db) {
     await db('users').where({ id: u.id }).update({ password_hash: await auth.hashPassword(password), must_change_password: true, updated_at: new Date() });
     await auth.destroyUserSessions(db, u.id);
     await audit(db, req, 'password_reset', u.username);
-    res.render('admin/credentials', { title: 'Password reset', creds: [{ username: u.username, display_name: u.display_name, password }], csv: null });
+    const member = u.member_id ? await db('members').where({ id: u.member_id }).first() : null;
+    res.render('admin/credentials', { title: 'New login details', creds: [{ username: u.username, display_name: u.display_name, password, phone: member && member.phone }], csv: null });
   });
 
   // ---- Profile links review ----

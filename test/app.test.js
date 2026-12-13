@@ -168,6 +168,7 @@ test('admin creates, resets and locks accounts', async () => {
 
   const reset = await c.post(`/admin/users/${u.id}/reset-password`, { _csrf: token });
   assert.match(reset.text, /shown only once/);
+  assert.match(reset.text, /Message to send/);
   assert.equal((await login(u.username, temp)).r.status, 401);
 
   await c.post(`/admin/users/${u.id}`, { _csrf: token, display_name: 'Prof. Guest', role: 'guest', member_id: '', locked: 'on' });
