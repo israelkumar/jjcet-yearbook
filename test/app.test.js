@@ -280,6 +280,28 @@ test('links import: everything lands as waiting for review, even high confidence
   assert.equal((await classmate.post('/admin/links/import', { _csrf: await classmate.csrf('/class/student_02'), csv })).status, 403);
 });
 
+test('suggested links: the classmate can confirm or reject them, others cannot', async () => {
+  await db('profile_links').insert({ member_id: 'student_01', platform: 'facebook', url: 'https://www.facebook.com/arun.maybe', confidence: 88, status: 'suggested', source: 'profile-search' });
+  const link = await db('profile_links').where({ url: 'https://www.facebook.com/arun.maybe' }).first();
+  const owner = (await login('arun.r')).c;
+  const page = (await owner.get('/class/student_01')).text;
+  assert.match(page, /unconfirmed/);
+  assert.match(page, /Yes, confirm/);
+  assert.match(page, /No, not me/);
+  const other = (await login('newbie', 'a much better secret')).c;
+  const op = (await other.get('/class/student_01')).text;
+  assert.match(op, /unconfirmed/);
+  assert.doesNotMatch(op, /Yes, confirm/);
+  assert.equal((await other.post(`/class/student_01/links/${link.id}/confirm`, { _csrf: await other.csrf('/class/student_01') })).status, 403);
+  const token = await owner.csrf('/class/student_01');
+  await owner.post(`/class/student_01/links/${link.id}/confirm`, { _csrf: token });
+  assert.equal((await db('profile_links').where({ id: link.id }).first()).status, 'confirmed');
+  assert.doesNotMatch((await owner.get('/class/student_01')).text, new RegExp(`/links/${link.id}/confirm`));
+  await owner.post(`/class/student_01/links/${link.id}/delete`, { _csrf: token });
+  assert.equal((await db('profile_links').where({ id: link.id }).first()).status, 'rejected');
+  assert.doesNotMatch((await other.get('/class/student_01')).text, /arun\.maybe/);
+});
+
 test('repeated failures are rate limited', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;

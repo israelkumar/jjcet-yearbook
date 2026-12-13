@@ -67,7 +67,7 @@ module.exports = function yearbookRoutes(db) {
       m: presentMember(row, req.user),
       links: await linksFor(db, row.id, req.user),
       canManage: canManage(req.user, row.id),
-      linkMsg: ['added', 'removed', 'unsupported', 'duplicate', 'full'].includes(req.query.links) ? req.query.links : null,
+      linkMsg: ['added', 'removed', 'confirmed', 'unsupported', 'duplicate', 'full'].includes(req.query.links) ? req.query.links : null,
       prev: i > 0 ? rows[i - 1] : null,
       next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null,
     });
@@ -112,6 +112,17 @@ module.exports = function yearbookRoutes(db) {
     }
     await audit(db, req, 'link_added', row.id, { url });
     res.redirect(back(row, 'added'));
+  });
+
+  r.post('/class/:id/links/:linkId/confirm', async (req, res) => {
+    const row = await manageTarget(req, res);
+    if (!row) return;
+    const link = await db('profile_links').where({ id: req.params.linkId, member_id: row.id }).first();
+    if (link && link.status !== 'rejected') {
+      await db('profile_links').where({ id: link.id }).update({ status: 'confirmed', reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
+      await audit(db, req, 'link_confirmed', row.id, { url: link.url });
+    }
+    res.redirect(back(row, 'confirmed'));
   });
 
   r.post('/class/:id/links/:linkId/delete', async (req, res) => {
