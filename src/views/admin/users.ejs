@@ -24,7 +24,7 @@
       <td class="row-actions">
         <a href="/admin/users/<%= u.id %>">Edit</a>
         <form method="post" action="/admin/users/<%= u.id %>/reset-password" class="inline">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Reset password</button>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Resend login details</button>
         </form>
       </td>
     </tr>
