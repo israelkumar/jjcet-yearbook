@@ -8,6 +8,7 @@ const { audit } = require('../audit');
 const { linksFor, normalizeUrl, platformFor, canManage, MAX_LINKS } = require('../links');
 const thumbs = require('../thumbs');
 const memberCache = require('../membercache');
+const { normalizePhone } = require('../phone');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -67,6 +68,8 @@ module.exports = function yearbookRoutes(db) {
       m: presentMember(row, req.user),
       links: await linksFor(db, row.id, req.user),
       canManage: canManage(req.user, row.id),
+      phoneValue: canManage(req.user, row.id) ? row.phone : null,
+      phoneMsg: ['saved', 'bad'].includes(req.query.phone) ? req.query.phone : null,
       welcome: req.query.welcome === '1' && req.user && req.user.memberId === row.id,
       linkMsg: ['added', 'removed', 'confirmed', 'unsupported', 'duplicate', 'full'].includes(req.query.links) ? req.query.links : null,
       prev: i > 0 ? rows[i - 1] : null,
@@ -113,6 +116,19 @@ module.exports = function yearbookRoutes(db) {
     }
     await audit(db, req, 'link_added', row.id, { url });
     res.redirect(back(row, 'added'));
+  });
+
+  // The classmate (or an admin) sets or clears the WhatsApp number.
+  r.post('/class/:id/phone', async (req, res) => {
+    const row = await manageTarget(req, res);
+    if (!row) return;
+    const raw = String(req.body.phone || '').trim();
+    const phone = raw ? normalizePhone(raw) : null;
+    if (raw && !phone) return res.redirect(`/class/${row.id}?phone=bad#whatsapp`);
+    await db('members').where({ id: row.id }).update({ phone, show_phone: true, updated_at: new Date() });
+    memberCache.clear();
+    await audit(db, req, phone ? 'phone_saved' : 'phone_removed', row.id);
+    res.redirect(`/class/${row.id}?phone=saved#whatsapp`);
   });
 
   // The classmate (or an admin) can hide their WhatsApp button from others.

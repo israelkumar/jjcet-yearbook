@@ -21,10 +21,18 @@
     </dl>
     <% if (m.privateFieldsShownBecause) { %><p class="note">Family and address are hidden from classmates. You see them because <%= m.privateFieldsShownBecause === 'admin' ? 'you are an admin' : 'this is your page' %>.</p><% } %>
     <% if (m.sourcePage) { %><p><a href="/booklet#page-<%= m.sourcePage %>">See the original booklet page</a></p><% } %>
-    <% if (m.whatsappUrl || (canManage && m.hasPhone)) { %>
+    <% if (m.whatsappUrl || canManage) { %>
     <section class="whatsapp" id="whatsapp" aria-label="WhatsApp">
       <% if (m.whatsappUrl) { %>
       <a class="social wa" href="<%= m.whatsappUrl %>" target="_blank" rel="noopener noreferrer nofollow"><%- include('partials/link-icon', { platform: 'whatsapp' }) %><span>Message <%= m.name.split(' ').slice(-1)[0] %> on WhatsApp</span><span class="sr-only">(opens WhatsApp in a new tab)</span></a>
+      <% } %>
+      <% if (canManage) { %>
+      <form method="post" action="/class/<%= m.id %>/phone" class="link-add">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label>WhatsApp number<input type="tel" name="phone" value="<%= phoneValue || '' %>" placeholder="98765 43210 or +91 98765 43210" autocomplete="tel" inputmode="tel" maxlength="30"></label>
+        <button class="btn ghost"><%= m.hasPhone ? 'Update number' : 'Save number' %></button>
+        <p class="note">Leave it empty and save to remove the number.<% if (phoneMsg === 'bad') { %> That does not look like a phone number.<% } else if (phoneMsg === 'saved') { %> Saved.<% } %></p>
+      </form>
       <% } %>
       <% if (canManage && m.hasPhone) { %>
       <form method="post" action="/class/<%= m.id %>/whatsapp" class="inline">
