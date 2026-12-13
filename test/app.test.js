@@ -333,6 +333,16 @@ test('whatsapp: button for signed-in classmates, not guests; the person can hide
   assert.equal((await other.post('/admin/phones/import', { _csrf: await other.csrf('/class/student_01'), csv: 'member_id,phone\nstudent_02,919876543299' })).status, 403);
 });
 
+test('signing in lands a classmate on their own page, others on home, and a followed link wins', async () => {
+  const a = await login('arun.r');
+  assert.equal(a.r.location, '/class/student_01');
+  const admin = await login('admin1');
+  assert.equal(admin.r.location, '/');
+  const c = client();
+  const r = await c.post('/login', { username: 'arun.r', password: 'correct horse battery', next: '/quotes' });
+  assert.equal(r.location, '/quotes');
+});
+
 test('repeated failures are rate limited', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;

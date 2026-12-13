@@ -67,6 +67,7 @@ module.exports = function yearbookRoutes(db) {
       m: presentMember(row, req.user),
       links: await linksFor(db, row.id, req.user),
       canManage: canManage(req.user, row.id),
+      welcome: req.query.welcome === '1' && req.user && req.user.memberId === row.id,
       linkMsg: ['added', 'removed', 'confirmed', 'unsupported', 'duplicate', 'full'].includes(req.query.links) ? req.query.links : null,
       prev: i > 0 ? rows[i - 1] : null,
       next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null,

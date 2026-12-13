@@ -10,6 +10,9 @@ module.exports = function authRoutes(db) {
 
   const safeNext = (n) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/');
 
+  // Someone with a classmate profile lands on their own page; a link they followed (next) wins.
+  const landing = (user, next) => (next !== '/' ? next : user.member_id ? '/class/' + encodeURIComponent(user.member_id) : '/');
+
   r.get('/login', (req, res) => {
     if (req.user) return res.redirect('/');
     res.render('login', { title: 'Sign in', error: null, username: '', next: safeNext(req.query.next) });
@@ -40,7 +43,7 @@ module.exports = function authRoutes(db) {
     await auth.createSession(db, res, user.id);
     req.user = { id: user.id, username: user.username };
     await audit(db, req, 'login', username);
-    res.redirect(user.must_change_password ? '/account/password' : next);
+    res.redirect(user.must_change_password ? '/account/password' : landing(user, next));
   });
 
   // Phone keypad. One shared passcode (env YEARBOOK_PIN) signs in as the limited "guest" account:
@@ -110,7 +113,7 @@ module.exports = function authRoutes(db) {
     await auth.destroyUserSessions(db, user.id);
     await auth.createSession(db, res, user.id);
     await audit(db, req, 'password_changed', user.username);
-    res.redirect('/?welcome=1');
+    res.redirect(user.member_id ? '/class/' + encodeURIComponent(user.member_id) + '?welcome=1' : '/?welcome=1');
   });
 
   return r;
