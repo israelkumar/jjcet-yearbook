@@ -114,6 +114,16 @@ module.exports = function yearbookRoutes(db) {
     res.redirect(back(row, 'added'));
   });
 
+  // The classmate (or an admin) can hide their WhatsApp button from others.
+  r.post('/class/:id/whatsapp', async (req, res) => {
+    const row = await manageTarget(req, res);
+    if (!row) return;
+    const show = req.body.show === '1';
+    await db('members').where({ id: row.id }).update({ show_phone: show, updated_at: new Date() });
+    await audit(db, req, show ? 'whatsapp_shown' : 'whatsapp_hidden', row.id);
+    res.redirect(`/class/${row.id}#whatsapp`);
+  });
+
   r.post('/class/:id/links/:linkId/confirm', async (req, res) => {
     const row = await manageTarget(req, res);
     if (!row) return;

@@ -99,6 +99,14 @@ async function createTables(db) {
     });
   }
 
+  // WhatsApp number (digits with country code, e.g. 919876543210) and whether classmates may see the button.
+  if (!(await db.schema.hasColumn('members', 'phone'))) {
+    await db.schema.alterTable('members', (t) => {
+      t.string('phone', 20);
+      t.boolean('show_phone').notNullable().defaultTo(true);
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();

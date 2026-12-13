@@ -6,6 +6,7 @@ const { audit } = require('../audit');
 const { suggestUsername, uniqueUsername, USERNAME_RE } = require('../usernames');
 const { STATUSES, PLATFORMS, platformFor } = require('../links');
 const { parseCsv } = require('../csv');
+const { normalizePhone } = require('../phone');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -157,6 +158,26 @@ module.exports = function adminRoutes(db) {
     await audit(db, req, `link_${to}`, link.member_id, { url: link.url });
     const back = typeof req.body.back === 'string' && req.body.back.startsWith('/') && !req.body.back.startsWith('//') ? req.body.back : '/admin/links';
     res.redirect(back);
+  });
+
+  // ---- WhatsApp numbers ----
+  r.get('/phones', async (req, res) => {
+    const [{ n }] = await db('members').whereNotNull('phone').count({ n: '*' });
+    res.render('admin/phones', { title: 'WhatsApp numbers', have: Number(n), flash: req.query.flash || null });
+  });
+
+  r.post('/phones/import', async (req, res) => {
+    let rows;
+    try { rows = parseCsv(String(req.body.csv || '')); } catch { rows = []; }
+    let saved = 0, skipped = 0;
+    for (const x of rows) {
+      const phone = normalizePhone(x.phone);
+      if (!phone || !(await db('members').where({ id: x.member_id }).first())) { skipped++; continue; }
+      await db('members').where({ id: x.member_id }).update({ phone, updated_at: new Date() });
+      saved++;
+    }
+    await audit(db, req, 'phones_imported', null, { saved, skipped });
+    res.redirect('/admin/phones?flash=' + encodeURIComponent('Saved ' + saved + ' numbers, skipped ' + skipped + '.'));
   });
 
   // ---- Audit log ----
