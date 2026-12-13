@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const auth = require('../auth');
+const config = require('../config');
 const { audit } = require('../audit');
 const { suggestUsername, uniqueUsername, USERNAME_RE } = require('../usernames');
 const { STATUSES, PLATFORMS } = require('../links');
@@ -29,7 +30,7 @@ module.exports = function adminRoutes(db) {
       .select('u.*', 'm.name as member_name');
     const linked = new Set(users.map((u) => u.member_id).filter(Boolean));
     const [{ n: unlinked }] = await db('members').where({ category: 'student' })
-      .whereNotIn('id', [...linked, '__none__']).count({ n: '*' });
+      .whereNotIn('id', [...linked, ...config.inMemoriam, '__none__']).count({ n: '*' });
     res.render('admin/users', { title: 'Accounts', users, unlinked, flash: req.query.flash || null });
   });
 
@@ -66,7 +67,7 @@ module.exports = function adminRoutes(db) {
   // Creates one classmate account for every graduate who has none yet.
   r.post('/users/bulk-classmates', async (req, res) => {
     const linked = (await db('users').whereNotNull('member_id').select('member_id')).map((x) => x.member_id);
-    const todo = await db('members').where({ category: 'student' }).whereNotIn('id', [...linked, '__none__']).orderBy('card_no');
+    const todo = await db('members').where({ category: 'student' }).whereNotIn('id', [...linked, ...config.inMemoriam, '__none__']).orderBy('card_no');
     const creds = [];
     for (const m of todo) {
       const username = await uniqueUsername(db, suggestUsername(m.name));
