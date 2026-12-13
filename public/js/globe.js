@@ -131,4 +131,14 @@
 
   layout();
   kick();
+
+  // The first faces load with the page. The rest follow in small batches once the page is done,
+  // so the screen is usable sooner and the first requests are not crowded out.
+  var later = tiles.map(function (t) { return t.querySelector('img[data-src]'); }).filter(Boolean);
+  function loadBatch() {
+    later.splice(0, 8).forEach(function (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); });
+    if (later.length) setTimeout(loadBatch, 150);
+  }
+  function startLater() { if (later.length) setTimeout(loadBatch, 200); }
+  if (document.readyState === 'complete') startLater(); else window.addEventListener('load', startLater);
 })();

@@ -44,6 +44,11 @@
         card.setAttribute('aria-hidden', d === 0 ? 'false' : 'true');
         var link = card.querySelector('a');
         if (link) link.tabIndex = d === 0 ? 0 : -1;
+        // Photos load when they are one or two places from the front, not all 44 up front.
+        if (Math.abs(d) <= 2) {
+          var pending = card.querySelector('img[data-src]');
+          if (pending) { pending.src = pending.getAttribute('data-src'); pending.removeAttribute('data-src'); }
+        }
       });
       updateCaption();
     }

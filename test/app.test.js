@@ -16,6 +16,7 @@ if (process.env.TEST_DATABASE_URL) {
 }
 process.env.YEARBOOK_PIN = '1994';
 process.env.THUMB_RECHECK_MS = '0';
+process.env.MEMBER_CACHE_MS = '0';
 process.env.STORAGE_DRIVER = 'local';
 process.env.LOCAL_STORAGE_DIR = path.join(tmp, 'media');
 
