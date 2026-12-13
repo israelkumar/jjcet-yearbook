@@ -7,6 +7,7 @@ const { suggestUsername, uniqueUsername, USERNAME_RE } = require('../usernames')
 const { STATUSES, PLATFORMS, platformFor } = require('../links');
 const { parseCsv } = require('../csv');
 const { normalizePhone } = require('../phone');
+const memberCache = require('../membercache');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -176,6 +177,7 @@ module.exports = function adminRoutes(db) {
       await db('members').where({ id: x.member_id }).update({ phone, updated_at: new Date() });
       saved++;
     }
+    memberCache.clear();
     await audit(db, req, 'phones_imported', null, { saved, skipped });
     res.redirect('/admin/phones?flash=' + encodeURIComponent('Saved ' + saved + ' numbers, skipped ' + skipped + '.'));
   });

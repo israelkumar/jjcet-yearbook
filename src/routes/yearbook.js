@@ -7,6 +7,7 @@ const { getStorage, validKey } = require('../storage');
 const { audit } = require('../audit');
 const { linksFor, normalizeUrl, platformFor, canManage, MAX_LINKS } = require('../links');
 const thumbs = require('../thumbs');
+const memberCache = require('../membercache');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -26,14 +27,13 @@ module.exports = function yearbookRoutes(db) {
   ];
 
   async function people(viewer) {
-    const rows = await db('members').orderBy('card_no');
+    const rows = await memberCache.all(db);
     return rows.map((m) => presentMember(m, viewer));
   }
 
   r.get('/', async (req, res) => {
-    const all = await people(req.user);
+    const [all, [{ n: pageCount }]] = await Promise.all([people(req.user), db('booklet_pages').count({ n: '*' })]);
     const students = all.filter((p) => p.category === 'student');
-    const [{ n: pageCount }] = await db('booklet_pages').count({ n: '*' });
     res.render('home', {
       title: 'Home',
       students,
@@ -121,6 +121,7 @@ module.exports = function yearbookRoutes(db) {
     if (!row) return;
     const show = req.body.show === '1';
     await db('members').where({ id: row.id }).update({ show_phone: show, updated_at: new Date() });
+    memberCache.clear();
     await audit(db, req, show ? 'whatsapp_shown' : 'whatsapp_hidden', row.id);
     res.redirect(`/class/${row.id}#whatsapp`);
   });
