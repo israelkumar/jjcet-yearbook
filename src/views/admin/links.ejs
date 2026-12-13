@@ -1,6 +1,16 @@
 <%- include('../partials/head') %>
 <header class="section-head"><p class="eyebrow">Admin</p><h1>Profile links</h1>
   <p class="lead">Matches from the online profile search. Confirmed and high-confidence links show on profiles (high-confidence ones are tagged “unconfirmed”). Lower-confidence matches stay here until you check them.</p></header>
+<% if (flash) { %><p class="note" role="status"><%= flash %></p><% } %>
+<details class="import">
+  <summary>Import matches from a CSV</summary>
+  <form method="post" action="/admin/links/import">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="form">Paste the CSV (needs member_id, candidate_url, confidence, evidence)<textarea name="csv" rows="6" required></textarea></label>
+    <p class="hint">Everything is added as “waiting for review”. Nothing shows to classmates until you confirm it.</p>
+    <button class="btn">Add for review</button>
+  </form>
+</details>
 <nav class="view-toggle" aria-label="Filter">
   <% [['pending','Waiting for review'],['suggested','Shown, unconfirmed'],['confirmed','Confirmed'],['rejected','Hidden']].forEach(function (s) { %>
   <a href="/admin/links?status=<%= s[0] %>" class="<%= show === s[0] ? 'on' : '' %>" <%= show === s[0] ? 'aria-current=page' : '' %>><%= s[1] %> (<%= counts[s[0]] || 0 %>)</a>

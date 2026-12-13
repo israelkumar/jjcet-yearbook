@@ -4,7 +4,8 @@ const auth = require('../auth');
 const config = require('../config');
 const { audit } = require('../audit');
 const { suggestUsername, uniqueUsername, USERNAME_RE } = require('../usernames');
-const { STATUSES, PLATFORMS } = require('../links');
+const { STATUSES, PLATFORMS, platformFor } = require('../links');
+const { parseCsv } = require('../csv');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -128,6 +129,24 @@ module.exports = function adminRoutes(db) {
       .select('l.*', 'm.name as member_name');
     const counts = Object.fromEntries((await db('profile_links').select('status').count({ n: '*' }).groupBy('status')).map((x) => [x.status, Number(x.n)]));
     res.render('admin/links', { title: 'Profile links', rows, show, counts, platforms: PLATFORMS, flash: req.query.flash || null });
+  });
+
+  // Paste the profile-search CSV. Everything lands as 'pending' (admins only) until someone confirms it.
+  r.post('/links/import', async (req, res) => {
+    let rows;
+    try { rows = parseCsv(String(req.body.csv || '')); } catch { rows = []; }
+    let added = 0, skipped = 0;
+    for (const x of rows) {
+      const url = x.verified_profile_url || x.candidate_url;
+      const platform = url && platformFor(url);
+      if (!url) continue;
+      if (!platform || !(await db('members').where({ id: x.member_id }).first())) { skipped++; continue; }
+      if (await db('profile_links').where({ member_id: x.member_id, url }).first()) { skipped++; continue; }
+      await db('profile_links').insert({ member_id: x.member_id, platform, url, confidence: x.confidence ? Number(x.confidence) : null, evidence: x.evidence || null, source: 'profile-search', status: 'pending' });
+      added++;
+    }
+    await audit(db, req, 'links_imported', null, { added, skipped });
+    res.redirect('/admin/links?status=pending&flash=' + encodeURIComponent('Added ' + added + ' for review, skipped ' + skipped + '.'));
   });
 
   r.post('/links/:id', async (req, res) => {

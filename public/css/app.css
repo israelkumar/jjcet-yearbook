@@ -453,3 +453,5 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .link-add input{flex:1 1 260px;min-height:48px;padding:0 18px;border-radius:var(--r-pill);border:1px solid rgba(246,241,232,.18);background:var(--paper-2);color:var(--ink);font:inherit}
 .link-add input:focus{outline:2px solid var(--accent);outline-offset:2px}
 .linkish.danger{color:#ff8a80}
+
+.import{margin:18px 0}.import summary{cursor:pointer;color:var(--accent)}.import textarea{width:100%;min-height:140px}
