@@ -335,6 +335,24 @@ test('whatsapp: button for signed-in classmates, not guests; the person can hide
   assert.equal((await other.post('/admin/phones/import', { _csrf: await other.csrf('/class/student_01'), csv: 'member_id,phone\nstudent_02,919876543299' })).status, 403);
 });
 
+test('whatsapp number: the person and admins can set or clear it, others cannot', async () => {
+  const owner = (await login('arun.r')).c;
+  const other = (await login('newbie', 'a much better secret')).c;
+  const t = await owner.csrf('/class/student_01');
+  assert.match((await owner.get('/class/student_01')).text, /name="phone"/);
+  assert.doesNotMatch((await other.get('/class/student_01')).text, /name="phone"/);
+  assert.equal((await other.post('/class/student_01/phone', { _csrf: await other.csrf('/class/student_01'), phone: '9876543210' })).status, 403);
+  assert.match((await owner.post('/class/student_01/phone', { _csrf: t, phone: 'abc' })).location, /phone=bad/);
+  await owner.post('/class/student_01/phone', { _csrf: t, phone: '98765 43299' });
+  assert.equal((await db('members').where({ id: 'student_01' }).first()).phone, '919876543299');
+  assert.match((await other.get('/class/student_01')).text, /wa\.me\/919876543299/);
+  const admin = (await login('admin1')).c;
+  await admin.post('/class/student_02/phone', { _csrf: await admin.csrf('/class/student_02'), phone: '+91 98765 43288' });
+  assert.equal((await db('members').where({ id: 'student_02' }).first()).phone, '919876543288');
+  await owner.post('/class/student_01/phone', { _csrf: t, phone: '' });
+  assert.equal((await db('members').where({ id: 'student_01' }).first()).phone, null);
+});
+
 test('signing in lands a classmate on their own page, others on home, and a followed link wins', async () => {
   const a = await login('arun.r');
   assert.equal(a.r.location, '/class/student_01');
