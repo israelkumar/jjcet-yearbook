@@ -71,6 +71,7 @@ before(async () => {
   await db('members').insert([
     { id: 'student_01', card_no: 1, category: 'student', name: 'R. Arun', nickname: 'Gentleman', dob: '21-06-1976', guardian: 'S/o A. Testparent', address_1998: '12, Test Street, Sampletown', city_1998: 'Trichy', title_1998: 'Peace in Face', photo_key: 'portraits/student_01.jpg' },
     { id: 'student_02', card_no: 2, category: 'student', name: 'S. Arun Kumar', nickname: 'Lathe', dob: '27-07-1976', guardian: 'S/o B. Example', address_1998: 'No.1, Example Road', city_1998: 'Mannargudi' },
+    { id: 'student_09', card_no: 9, category: 'student', name: 'B. Remembered Friend' },
     { id: 'leader_01', card_no: 45, category: 'leadership', name: 'P. Selvaraj', nickname: 'Chairman' },
   ]);
   fs.mkdirSync(path.join(tmp, 'media', 'portraits'), { recursive: true });
