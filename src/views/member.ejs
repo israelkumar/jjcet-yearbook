@@ -33,10 +33,30 @@
             <% if (l.status === 'suggested') { %><em class="tag" title="Found by the profile search. Not yet confirmed by an admin or by <%= m.name %>.">unconfirmed</em><% } %>
             <span class="sr-only">(opens in a new tab)</span>
           </a>
-          <% if (user.role === 'admin') { %><%- include('partials/link-actions', { l: l, back: '/class/' + m.id }) %><% } %>
+          <% if (user.role === 'admin' && l.source !== 'manual') { %><%- include('partials/link-actions', { l: l, back: '/class/' + m.id }) %><% } %>
+          <% if (canManage) { %>
+          <form method="post" action="/class/<%= m.id %>/links/<%= l.id %>/delete" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="linkish danger" aria-label="Remove <%= l.label %> link">Remove</button>
+          </form>
+          <% } %>
         </li>
         <% }) %>
       </ul>
+    </section>
+    <% } %>
+    <% if (canManage) { %>
+    <section class="links manage" id="links" aria-labelledby="manage-h">
+      <h2 id="manage-h" class="eyebrow"><%= user.role === 'admin' && user.memberId !== m.id ? 'Add a link for ' + m.name.split(' ').slice(-1)[0] : 'Add your links' %></h2>
+      <% var msgs = { added: 'Link added.', removed: 'Link removed.', unsupported: 'Paste a full link to a LinkedIn, Facebook, Instagram or X (Twitter) profile.', duplicate: 'That link is already here.', full: 'There are already ' + 8 + ' links. Remove one first.' }; %>
+      <% if (linkMsg) { %><p class="note" role="status"><%= msgs[linkMsg] %></p><% } %>
+      <form method="post" action="/class/<%= m.id %>/links" class="link-add">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="sr-only" for="link-url">Profile link</label>
+        <input id="link-url" name="url" type="text" inputmode="url" autocomplete="off" maxlength="300" placeholder="Paste a LinkedIn, Facebook, Instagram or X link" required>
+        <button class="btn">Add link</button>
+      </form>
+      <p class="hint">We work out the site from the link. Only https links to those four sites are accepted.</p>
     </section>
     <% } %>
     <% if (user.role === 'admin' && review.length) { %>
