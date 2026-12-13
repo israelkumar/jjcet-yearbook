@@ -423,3 +423,27 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
   .pin-foot { width: calc(3 * 56px + 2 * 18px); }
   .pin-text, .pin-alt { min-height: 40px; }
 }
+
+/* Quotes wall */
+.quote-wall{list-style:none;margin:28px 0 0;padding:0;columns:3 280px;column-gap:18px}
+.quote-card{break-inside:avoid;margin:0 0 18px;padding:24px;background:var(--surface);border:1px solid rgba(246,241,232,.1);border-radius:var(--r-card)}
+.quote-card blockquote{margin:0 0 20px;font-family:'Fraunces',serif;font-size:1.2rem;line-height:1.45;color:var(--ink)}
+.quote-card blockquote[lang=ta]{font-family:'Noto Serif Tamil','Fraunces',serif;font-size:1.1rem;line-height:1.7}
+.quote-by{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.quote-by .still,.quote-by img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.quote-by b{display:block;font-weight:600}
+.quote-by i{display:block;font-style:normal;font-size:.85rem;opacity:.65}
+.quote-by:hover b{color:var(--accent)}
+
+/* In memoriam */
+.memoriam{display:inline-block;margin:0 0 10px;padding:4px 14px;border:1px solid var(--accent);border-radius:var(--r-pill);color:var(--accent);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.memoriam-tag{display:block;margin-top:4px;font-style:normal;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.remembered{margin:56px auto;padding:32px;max-width:900px;text-align:center;background:var(--surface);border:1px solid rgba(255,201,51,.25);border-radius:var(--r-card)}
+.remembered ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:28px;margin:20px 0;padding:0}
+.remembered a{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;text-align:left}
+.remembered .still{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none}
+.remembered .still img{width:100%;height:100%;object-fit:cover}
+.remembered b{display:block}.remembered i{font-style:normal;opacity:.65;font-size:.9rem}
+.quote-card blockquote{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.quote-card blockquote::before,.quote-card blockquote::after{content:none}
+.quote-card blockquote{display:block;margin:0 0 20px}

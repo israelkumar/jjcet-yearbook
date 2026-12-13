@@ -3,7 +3,7 @@
     <div class="reel-track">
       <% people.forEach(function (p, i) { %>
       <div class="reel-card" role="group" aria-roledescription="slide" aria-label="<%= i + 1 %> of <%= people.length %>: <%= p.name %>"
-          data-name="<%= p.name %>" data-nick="<%= p.nickname || '' %>" data-quote="<%= p.title1998 || '' %>" data-num="<%= String(i + 1).padStart(2, '0') %>">
+          data-name="<%= p.name %>" data-nick="<%= p.inMemoriam ? 'In loving memory' : (p.nickname || '') %>" data-quote="<%= p.title1998 || '' %>" data-num="<%= String(i + 1).padStart(2, '0') %>">
         <a href="/class/<%= p.id %>"><%- include('still', { src: p.photoUrl, alt: p.name + ' in 1998', eager: i < 4 }) %><span class="sr-only">Open <%= p.name %>'s page</span></a>
       </div>
       <% }) %>

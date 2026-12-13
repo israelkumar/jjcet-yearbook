@@ -30,6 +30,8 @@ const config = {
   appUrl: env.APP_URL || 'http://localhost:3000',
   sessionTtlMs: 1000 * 60 * 60 * 24 * 14, // 14 days
   // The classmate shown in front of the home globe (member id).
+  // Classmates we have lost. Comma-separated member ids; edit here or set IN_MEMORIAM_IDS.
+  inMemoriam: (process.env.IN_MEMORIAM_IDS || 'student_09,student_21').split(',').map((s) => s.trim()).filter(Boolean),
   featuredId: process.env.FEATURED_MEMBER_ID || 'student_08',
   // Shared passcode for the phone keypad (YEARBOOK_PIN, 4 to 8 digits). Unset = keypad off.
   // It signs people in as the limited "guest" account, never as an admin.

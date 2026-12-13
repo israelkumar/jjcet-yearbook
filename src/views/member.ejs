@@ -9,6 +9,7 @@
   <div>
     <p class="eyebrow">No. <%= String(m.cardNo).padStart(2, '0') %> · Class of 1998</p>
     <h1><%= m.name %></h1>
+    <% if (m.inMemoriam) { %><p class="memoriam">In loving memory</p><% } %>
     <% if (m.nickname) { %><p class="nick">“<%= m.nickname %>”</p><% } %>
     <% if (m.title1998) { %><blockquote><%= m.title1998 %></blockquote><% } %>
     <dl>

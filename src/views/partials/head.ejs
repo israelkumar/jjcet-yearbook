@@ -29,6 +29,7 @@
   <nav class="nav" aria-label="Yearbook">
     <a href="/" class="<%= path === '/' ? 'on' : '' %>">Home</a>
     <a href="/class" class="<%= path.startsWith('/class') ? 'on' : '' %>">The class</a>
+    <a href="/quotes" class="<%= path.startsWith('/quotes') ? 'on' : '' %>">Quotes</a>
     <a href="/booklet" class="<%= path.startsWith('/booklet') ? 'on' : '' %>">1998 booklet</a>
     <% if (user.role === 'admin') { %><a href="/admin" class="<%= path.startsWith('/admin') ? 'on' : '' %>">Admin</a><% } %>
   </nav>
