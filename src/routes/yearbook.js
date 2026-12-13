@@ -36,6 +36,7 @@ module.exports = function yearbookRoutes(db) {
     res.render('home', {
       title: 'Home',
       students,
+      remembered: students.filter((p) => p.inMemoriam),
       featured: students.find((p) => p.id === config.featuredId) || null,
       classCount: students.length,
       hometowns: new Set(students.map((p) => p.city1998).filter(Boolean)).size,
@@ -66,6 +67,20 @@ module.exports = function yearbookRoutes(db) {
       links: await linksFor(db, row.id, req.user),
       prev: i > 0 ? rows[i - 1] : null,
       next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null,
+    });
+  });
+
+  // Every graduate's line from the 1998 booklet, filterable by language.
+  r.get('/quotes', async (req, res) => {
+    const hasTamil = (s) => /[஀-௿]/.test(s || '');
+    const all = (await people(req.user)).filter((p) => p.category === 'student' && p.title1998);
+    const lang = ['tamil', 'english'].includes(req.query.lang) ? req.query.lang : 'all';
+    const quotes = all.filter((p) => lang === 'all' || (lang === 'tamil') === hasTamil(p.title1998));
+    res.render('quotes', {
+      title: 'Quotes',
+      lang,
+      quotes,
+      counts: { all: all.length, tamil: all.filter((p) => hasTamil(p.title1998)).length, english: all.filter((p) => !hasTamil(p.title1998)).length },
     });
   });
 

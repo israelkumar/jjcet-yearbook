@@ -1,0 +1,26 @@
+<%- include('partials/head') %>
+<header class="section-head head-row">
+  <div>
+    <p class="eyebrow">From the 1998 booklet</p>
+    <h1>Quotes</h1>
+    <p class="lead">The line each graduate chose to be remembered by, as printed.</p>
+  </div>
+  <nav class="view-toggle" aria-label="Language">
+    <a href="/quotes" class="<%= lang === 'all' ? 'on' : '' %>" <%= lang === 'all' ? 'aria-current=page' : '' %>>All (<%= counts.all %>)</a>
+    <a href="/quotes?lang=tamil" class="<%= lang === 'tamil' ? 'on' : '' %>" <%= lang === 'tamil' ? 'aria-current=page' : '' %>>Tamil (<%= counts.tamil %>)</a>
+    <a href="/quotes?lang=english" class="<%= lang === 'english' ? 'on' : '' %>" <%= lang === 'english' ? 'aria-current=page' : '' %>>English (<%= counts.english %>)</a>
+  </nav>
+</header>
+<ul class="quote-wall">
+  <% quotes.forEach(function (p) { %>
+  <li class="quote-card">
+    <blockquote lang="<%= /[஀-௿]/.test(p.title1998) ? 'ta' : 'en' %>">“<%= p.title1998 %>”</blockquote>
+    <a class="quote-by" href="/class/<%= p.id %>">
+      <%- include('partials/still', { src: p.thumbUrl ? p.thumbUrl + '?w=160' : p.photoUrl, alt: '' }) %>
+      <span><b><%= p.name %></b><i><%= p.inMemoriam ? 'In loving memory' : [p.nickname, p.city1998].filter(Boolean).join(' · ') %></i></span>
+    </a>
+  </li>
+  <% }) %>
+</ul>
+<% if (!quotes.length) { %><p class="lead">No quotes in this language yet.</p><% } %>
+<%- include('partials/foot') %>

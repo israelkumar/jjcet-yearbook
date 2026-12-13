@@ -33,6 +33,18 @@
   </div>
 </section>
 <%- include('partials/reel', { people: students, label: 'The class of 1998', reelId: 'reel', autoplay: false }) %>
+<% if (remembered && remembered.length) { %>
+<section class="remembered" aria-labelledby="rem-h">
+  <p class="eyebrow">In loving memory</p>
+  <h2 id="rem-h">Friends we have lost</h2>
+  <ul>
+    <% remembered.forEach(function (p) { %>
+    <li><a href="/class/<%= p.id %>"><%- include('partials/still', { src: p.thumbUrl ? p.thumbUrl + '?w=160' : p.photoUrl, alt: '' }) %><span><b><%= p.name %></b><i>“<%= p.nickname %>”</i></span></a></li>
+    <% }) %>
+  </ul>
+  <p class="lead">They sat in these classrooms with us. Their pages stay here, and so do they.</p>
+</section>
+<% } %>
 <section class="college" aria-labelledby="college-h">
   <div class="college-photo"><img src="/static/img/jjcet-building.webp" alt="The J.J. College of Engineering and Technology building: three storeys, a central glass tower and the JJ gable" width="1252" height="800" loading="lazy" decoding="async"></div>
   <div class="college-text">

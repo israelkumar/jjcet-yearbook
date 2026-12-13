@@ -26,7 +26,7 @@
   <h2 class="minor">Graduates</h2>
   <ul class="grid">
     <% students.forEach(function (p) { %>
-    <li class="person"><a href="/class/<%= p.id %>"><%- include('partials/still', { src: p.thumbUrl ? p.thumbUrl + '?w=320' : p.photoUrl, alt: '' }) %><b><%= p.name %></b><span>“<%= p.nickname %>”</span></a></li>
+    <li class="person"><a href="/class/<%= p.id %>"><%- include('partials/still', { src: p.thumbUrl ? p.thumbUrl + '?w=320' : p.photoUrl, alt: '' }) %><b><%= p.name %></b><span>“<%= p.nickname %>”</span><% if (p.inMemoriam) { %><em class="memoriam-tag">In loving memory</em><% } %></a></li>
     <% }) %>
   </ul>
 <% } %>

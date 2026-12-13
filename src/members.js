@@ -1,4 +1,5 @@
 'use strict';
+const config = require('./config');
 // Applies the privacy defaults before a profile reaches a page.
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -20,6 +21,7 @@ function presentMember(row, viewer) {
     id: row.id,
     cardNo: row.card_no,
     category: row.category,
+    inMemoriam: config.inMemoriam.includes(row.id),
     name: row.name,
     nickname: row.nickname,
     birthday: formatBirthday(row.dob, full || Boolean(row.show_birth_year)),
