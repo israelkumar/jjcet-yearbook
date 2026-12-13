@@ -4,7 +4,8 @@ const auth = require('../auth');
 const config = require('../config');
 const { presentMember } = require('../members');
 const { getStorage, validKey } = require('../storage');
-const { linksFor } = require('../links');
+const { audit } = require('../audit');
+const { linksFor, normalizeUrl, platformFor, canManage, MAX_LINKS } = require('../links');
 const thumbs = require('../thumbs');
 
 module.exports = function yearbookRoutes(db) {
@@ -65,6 +66,8 @@ module.exports = function yearbookRoutes(db) {
       title: row.name,
       m: presentMember(row, req.user),
       links: await linksFor(db, row.id, req.user),
+      canManage: canManage(req.user, row.id),
+      linkMsg: ['added', 'removed', 'unsupported', 'duplicate', 'full'].includes(req.query.links) ? req.query.links : null,
       prev: i > 0 ? rows[i - 1] : null,
       next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null,
     });
@@ -82,6 +85,45 @@ module.exports = function yearbookRoutes(db) {
       quotes,
       counts: { all: all.length, tamil: all.filter((p) => hasTamil(p.title1998)).length, english: all.filter((p) => !hasTamil(p.title1998)).length },
     });
+  });
+
+  // Add or remove a social link: the classmate themselves, or an admin.
+  async function manageTarget(req, res) {
+    const row = await db('members').where({ id: req.params.id, category: 'student' }).first();
+    if (!row) { res.status(404).render('error', { title: 'Not found', message: 'No classmate with that link.' }); return null; }
+    if (!canManage(req.user, row.id)) { res.status(403).render('error', { title: 'Not allowed', message: 'You can only change your own links.' }); return null; }
+    return row;
+  }
+  const back = (row, msg) => `/class/${row.id}?links=${msg}#links`;
+
+  r.post('/class/:id/links', async (req, res) => {
+    const row = await manageTarget(req, res);
+    if (!row) return;
+    const url = normalizeUrl(req.body.url);
+    if (!url) return res.redirect(back(row, 'unsupported'));
+    const existing = await db('profile_links').where({ member_id: row.id });
+    if (existing.some((l) => l.url === url)) {
+      const dup = existing.find((l) => l.url === url);
+      if (dup.status === 'confirmed') return res.redirect(back(row, 'duplicate'));
+      await db('profile_links').where({ id: dup.id }).update({ status: 'confirmed', reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
+    } else {
+      if (existing.filter((l) => l.status !== 'rejected').length >= MAX_LINKS) return res.redirect(back(row, 'full'));
+      await db('profile_links').insert({ member_id: row.id, platform: platformFor(url), url, status: 'confirmed', source: 'manual', reviewed_by: req.user.username, reviewed_at: new Date() });
+    }
+    await audit(db, req, 'link_added', row.id, { url });
+    res.redirect(back(row, 'added'));
+  });
+
+  r.post('/class/:id/links/:linkId/delete', async (req, res) => {
+    const row = await manageTarget(req, res);
+    if (!row) return;
+    const link = await db('profile_links').where({ id: req.params.linkId, member_id: row.id }).first();
+    if (!link) return res.redirect(back(row, 'removed'));
+    // Links we added by hand are deleted; links the search found are hidden so they do not come back.
+    if (link.source === 'manual') await db('profile_links').where({ id: link.id }).del();
+    else await db('profile_links').where({ id: link.id }).update({ status: 'rejected', reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
+    await audit(db, req, 'link_removed', row.id, { url: link.url });
+    res.redirect(back(row, 'removed'));
   });
 
   r.get('/booklet', async (req, res) => {

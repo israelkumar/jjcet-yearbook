@@ -225,6 +225,47 @@ test('profile links: classmates see confirmed and suggested only; admins review 
   assert.equal((await classmate.post(`/admin/links/${low.id}`, { _csrf: token, action: 'hide' })).status, 403);
 });
 
+test('social links: only the classmate themselves or an admin can add and remove', async () => {
+  const { normalizeUrl } = require('../src/links');
+  assert.equal(normalizeUrl('x.com/someone'), 'https://x.com/someone');
+  assert.equal(normalizeUrl('http://twitter.com/someone#top'), 'https://twitter.com/someone');
+  assert.equal(normalizeUrl('https://evil.example/x.com/a'), null);
+  assert.equal(normalizeUrl('javascript:alert(1)'), null);
+
+  const owner = (await login('arun.r')).c;
+  const token = await owner.csrf('/class/student_01');
+  assert.match((await owner.get('/class/student_01')).text, /Add your links/);
+
+  const bad = await owner.post('/class/student_01/links', { _csrf: token, url: 'https://evil.example/a' });
+  assert.match(bad.location, /links=unsupported/);
+  for (const u of ['https://www.facebook.com/arun.test', 'instagram.com/arun.test', 'https://x.com/arun_test', 'linkedin.com/in/arun-test']) {
+    assert.match((await owner.post('/class/student_01/links', { _csrf: token, url: u })).location, /links=added/);
+  }
+  const page = (await owner.get('/class/student_01')).text;
+  for (const s of ['facebook.com/arun.test', 'instagram.com/arun.test', 'x.com/arun_test', 'linkedin.com/in/arun-test']) assert.match(page, new RegExp(s.replace(/\./g, '\.')));
+  assert.match((await owner.post('/class/student_01/links', { _csrf: token, url: 'x.com/arun_test' })).location, /links=duplicate/);
+
+  // another classmate neither sees the form nor can post
+  const other = (await login('newbie', 'a much better secret')).c;
+  assert.doesNotMatch((await other.get('/class/student_01')).text, /Add your links/);
+  const otherToken = await other.csrf('/class/student_01');
+  assert.equal((await other.post('/class/student_01/links', { _csrf: otherToken, url: 'x.com/hack' })).status, 403);
+  const row = await db('profile_links').where({ url: 'https://x.com/arun_test' }).first();
+  assert.equal((await other.post(`/class/student_01/links/${row.id}/delete`, { _csrf: otherToken })).status, 403);
+  // the owner cannot touch someone else's page either
+  assert.equal((await owner.post('/class/student_02/links', { _csrf: token, url: 'x.com/hack' })).status, 403);
+
+  // owner removes one; an admin removes another
+  await owner.post(`/class/student_01/links/${row.id}/delete`, { _csrf: token });
+  assert.equal(await db('profile_links').where({ id: row.id }).first(), undefined);
+  const admin = (await login('admin1')).c;
+  const aToken = await admin.csrf('/class/student_02');
+  assert.match((await admin.post('/class/student_02/links', { _csrf: aToken, url: 'https://www.linkedin.com/in/lathe' })).location, /links=added/);
+  const lathe = await db('profile_links').where({ member_id: 'student_02' }).first();
+  await admin.post(`/class/student_02/links/${lathe.id}/delete`, { _csrf: aToken });
+  assert.equal(await db('profile_links').where({ member_id: 'student_02' }).first(), undefined);
+});
+
 test('repeated failures are rate limited', async () => {
   let last;
   for (let i = 0; i < 9; i++) last = (await login('admin1', 'wrong password ' + i)).r;
