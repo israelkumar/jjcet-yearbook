@@ -477,3 +477,11 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .profile-photo .photo-upload { margin: .6rem 0 0; padding: .6rem .75rem; text-align: center; }
 .profile-photo .photo-upload .note { font-size: .8rem; margin: .25rem 0; }
 .profile-photo .photo-upload .btn.small { padding: .35rem .9rem; font-size: .85rem; min-height: 0; }
+
+/* original or AI photo */
+.photo-choice { margin-top: .6rem; text-align: center; }
+.photo-choice .choice-row { display: flex; gap: .75rem; justify-content: center; }
+.photo-choice .choice { display: grid; gap: .25rem; justify-items: center; padding: .4rem; border: 1px solid transparent; border-radius: 10px; }
+.photo-choice .choice.on { border-color: var(--accent, #d9a441); }
+.photo-choice img { width: 96px; height: auto; border-radius: 6px; }
+.photo-choice .linkish { font-size: .8rem; }

@@ -101,8 +101,21 @@ module.exports = function yearbookRoutes(db) {
       pending: last && last.status === 'pending' ? last : null,
       rejected: last && last.status === 'rejected' ? last : null,
       mine: Boolean(row.photo_key && row.photo_key.startsWith('portraits-user/')),
+      choice: presentMember(row, viewer).photoChoice,
     };
   }
+
+  // Choose which picture shows: the original or the AI-retouched one.
+  r.post('/class/:id/photo-style', async (req, res) => {
+    const row = await manageTarget(req, res);
+    if (!row) return;
+    const style = req.body.style === 'ai' ? 'ai' : 'original';
+    if (style === 'ai' && !row.photo_ai_key) return res.redirect(`/class/${row.id}#photo`);
+    await db('members').where({ id: row.id }).update({ photo_style: style, updated_at: new Date() });
+    memberCache.clear();
+    await audit(db, req, 'photo_style', row.id, { style });
+    res.redirect(`/class/${row.id}#photo`);
+  });
 
   // Upload a portrait. The browser sends the picture itself as the request body.
   r.post('/class/:id/photo', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: photoupload.MAX_BYTES }), async (req, res) => {
@@ -126,7 +139,7 @@ module.exports = function yearbookRoutes(db) {
       member_id: row.id, key, previous_key: row.photo_key, checks: out.note, uploaded_by: req.user.username,
       status: isAdmin ? 'approved' : 'pending', reviewed_by: isAdmin ? req.user.username : null, reviewed_at: isAdmin ? new Date() : null,
     });
-    if (isAdmin) { await db('members').where({ id: row.id }).update({ photo_key: key, updated_at: new Date() }); memberCache.clear(); }
+    if (isAdmin) { await db('members').where({ id: row.id }).update({ photo_key: key, photo_ai_key: null, photo_style: 'original', updated_at: new Date() }); memberCache.clear(); }
     await audit(db, req, isAdmin ? 'photo_set' : 'photo_uploaded', row.id, { checks: out.note });
     res.json({ ok: true, approved: isAdmin, message: isAdmin ? 'Photo updated.' : 'Thank you. Your photo is waiting for an admin to approve it.' });
   });

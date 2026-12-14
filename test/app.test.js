@@ -417,6 +417,33 @@ test('photo upload: checks, approval queue, private until approved', async () =>
   facecheck.setDetector(null);
 });
 
+test('original photo by default, AI version is the persons choice, admin loads originals', async () => {
+  const sharp = require('sharp');
+  await db('members').where({ id: 'student_01' }).update({ photo_key: 'portraits/student_01.jpg', photo_ai_key: 'portraits-hd/student_01.jpg', photo_style: 'original' });
+  const owner = (await login('arun.r')).c;
+  const other = (await login('newbie', 'a much better secret')).c;
+  const admin = (await login('admin1')).c;
+  let page = (await other.get('/class/student_01')).text;
+  assert.match(page, /\/(media|thumb)\/portraits\/student_01\.jpg/);
+  assert.doesNotMatch(page, /portraits-hd/);
+  const mine = (await owner.get('/class/student_01')).text;
+  assert.match(mine, /Use ai-enhanced/);
+  const t = await owner.csrf('/class/student_01');
+  assert.equal((await other.post('/class/student_01/photo-style', { _csrf: await other.csrf('/class/student_01'), style: 'ai' })).status, 403);
+  await owner.post('/class/student_01/photo-style', { _csrf: t, style: 'ai' });
+  page = (await other.get('/class/student_01')).text;
+  assert.match(page, /portraits-hd\/student_01\.jpg/);
+  await owner.post('/class/student_01/photo-style', { _csrf: t, style: 'original' });
+  assert.doesNotMatch((await other.get('/class/student_01')).text, /portraits-hd/);
+
+  const jpg = await sharp({ create: { width: 300, height: 400, channels: 3, background: '#4488cc' } }).jpeg().toBuffer();
+  const at = await admin.csrf('/admin/originals');
+  assert.equal((await admin.upload('/admin/originals/student_02', jpg, at)).status, 200);
+  assert.equal((await db('members').where({ id: 'student_02' }).first()).photo_key, 'originals/student_02.jpg');
+  assert.equal((await admin.upload('/admin/originals/nope', jpg, at)).status, 404);
+  assert.equal((await owner.upload('/admin/originals/student_02', jpg, t)).status, 403);
+});
+
 test('signing in lands a classmate on their own page, others on home, and a followed link wins', async () => {
   const a = await login('arun.r');
   assert.equal(a.r.location, '/class/student_01');

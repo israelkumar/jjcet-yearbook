@@ -14,6 +14,9 @@ function formatBirthday(dob, showYear) {
 }
 
 // viewer: req.user. Admins (and the classmate themselves) see everything.
+// The key of the picture to show: the original unless the person chose the AI-retouched one.
+const shown = (row) => (row.photo_style === 'ai' && row.photo_ai_key ? row.photo_ai_key : row.photo_key);
+
 function presentMember(row, viewer) {
   const full = viewer && (viewer.role === 'admin' || viewer.memberId === row.id);
   const showAddress = full || (Boolean(row.show_address_1998) && !(viewer && viewer.role === 'guest'));
@@ -30,8 +33,14 @@ function presentMember(row, viewer) {
     guardian: showAddress ? row.guardian : null,
     address1998: showAddress ? row.address_1998 : null,
     privateFieldsShownBecause: full && !(row.show_address_1998) ? (viewer.role === 'admin' ? 'admin' : 'self') : null,
-    photoUrl: row.photo_key ? `/media/${row.photo_key}` : null,
-    thumbUrl: row.photo_key ? `/thumb/${row.photo_key}` : null,
+    photoUrl: shown(row) ? `/media/${shown(row)}` : null,
+    thumbUrl: shown(row) ? `/thumb/${shown(row)}` : null,
+    // Both versions, so the person can choose. Only used on their own page and for admins.
+    photoChoice: row.photo_ai_key && row.photo_key ? {
+      style: row.photo_style === 'ai' ? 'ai' : 'original',
+      originalThumb: `/thumb/${row.photo_key}?w=320`,
+      aiThumb: `/thumb/${row.photo_ai_key}?w=320`,
+    } : null,
     // The number itself is never sent to a page: only a wa.me link, and not to the passcode guest.
     whatsappUrl: row.phone && viewer && viewer.role !== 'guest' && (row.show_phone || full) ? 'https://wa.me/' + row.phone : null,
     hasPhone: Boolean(row.phone),

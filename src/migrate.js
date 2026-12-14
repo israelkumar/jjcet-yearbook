@@ -107,6 +107,18 @@ async function createTables(db) {
     });
   }
 
+  // photo_key is the original picture. The AI-retouched one (portraits-hd/) is kept as an option the person can pick.
+  if (!(await db.schema.hasColumn('members', 'photo_ai_key'))) {
+    await db.schema.alterTable('members', (t) => {
+      t.string('photo_ai_key', 200);
+      t.string('photo_style', 10).notNullable().defaultTo('original'); // original | ai
+    });
+    const rows = await db('members').where('photo_key', 'like', 'portraits-hd/%').select('id', 'photo_key');
+    for (const r of rows) {
+      await db('members').where({ id: r.id }).update({ photo_ai_key: r.photo_key, photo_key: 'portraits/' + r.photo_key.split('/').pop() });
+    }
+  }
+
   // Photos classmates upload. pending: waits for an admin; approved: became the profile photo; rejected: not used.
   if (!(await has('photo_uploads'))) {
     await db.schema.createTable('photo_uploads', (t) => {
