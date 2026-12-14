@@ -9,6 +9,7 @@ const { linksFor, normalizeUrl, platformFor, canManage, MAX_LINKS } = require('.
 const thumbs = require('../thumbs');
 const memberCache = require('../membercache');
 const { normalizePhone } = require('../phone');
+const photoupload = require('../photoupload');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -68,6 +69,7 @@ module.exports = function yearbookRoutes(db) {
       m: presentMember(row, req.user),
       links: await linksFor(db, row.id, req.user),
       canManage: canManage(req.user, row.id),
+      photo: await photoState(row, req.user),
       phoneValue: canManage(req.user, row.id) ? row.phone : null,
       phoneMsg: ['saved', 'bad'].includes(req.query.phone) ? req.query.phone : null,
       welcome: req.query.welcome === '1' && req.user && req.user.memberId === row.id,
@@ -89,6 +91,44 @@ module.exports = function yearbookRoutes(db) {
       quotes,
       counts: { all: all.length, tamil: all.filter((p) => hasTamil(p.title1998)).length, english: all.filter((p) => !hasTamil(p.title1998)).length },
     });
+  });
+
+  // What the person (or an admin) should see about an uploaded photo.
+  async function photoState(row, viewer) {
+    if (!canManage(viewer, row.id)) return null;
+    const last = await db('photo_uploads').where({ member_id: row.id }).orderBy('id', 'desc').first();
+    return {
+      pending: last && last.status === 'pending' ? last : null,
+      rejected: last && last.status === 'rejected' ? last : null,
+      mine: Boolean(row.photo_key && row.photo_key.startsWith('portraits-user/')),
+    };
+  }
+
+  // Upload a portrait. The browser sends the picture itself as the request body.
+  r.post('/class/:id/photo', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: photoupload.MAX_BYTES }), async (req, res) => {
+    const row = await db('members').where({ id: req.params.id, category: 'student' }).first();
+    if (!row) return res.status(404).json({ ok: false, message: 'No classmate with that link.' });
+    if (!canManage(req.user, row.id)) return res.status(403).json({ ok: false, message: 'You can only change your own photo.' });
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const [{ n }] = await db('photo_uploads').where({ member_id: row.id }).where('created_at', '>', since).count({ n: '*' });
+    if (Number(n) >= 8) return res.status(429).json({ ok: false, message: 'Too many tries today. Please try again tomorrow.' });
+    const out = await photoupload.review(Buffer.isBuffer(req.body) ? req.body : null);
+    if (!out.ok) {
+      await audit(db, req, 'photo_refused', row.id, { code: out.code });
+      return res.status(422).json({ ok: false, message: out.reason });
+    }
+    const isAdmin = req.user.role === 'admin';
+    const stamp = Date.now().toString(36);
+    const key = isAdmin ? `portraits-user/${row.id}-${stamp}.jpg` : `uploads-pending/${row.id}-${stamp}.jpg`;
+    await getStorage().put(key, out.jpeg);
+    await db('photo_uploads').where({ member_id: row.id, status: 'pending' }).update({ status: 'rejected', note: 'Replaced by a newer upload', updated_at: new Date() });
+    await db('photo_uploads').insert({
+      member_id: row.id, key, previous_key: row.photo_key, checks: out.note, uploaded_by: req.user.username,
+      status: isAdmin ? 'approved' : 'pending', reviewed_by: isAdmin ? req.user.username : null, reviewed_at: isAdmin ? new Date() : null,
+    });
+    if (isAdmin) { await db('members').where({ id: row.id }).update({ photo_key: key, updated_at: new Date() }); memberCache.clear(); }
+    await audit(db, req, isAdmin ? 'photo_set' : 'photo_uploaded', row.id, { checks: out.note });
+    res.json({ ok: true, approved: isAdmin, message: isAdmin ? 'Photo updated.' : 'Thank you. Your photo is waiting for an admin to approve it.' });
   });
 
   // Add or remove a social link: the classmate themselves, or an admin.
@@ -170,10 +210,19 @@ module.exports = function yearbookRoutes(db) {
     res.render('booklet', { title: 'Original 1998 booklet', pages });
   });
 
+  // Pictures that are not approved yet can only be opened by an admin or the person they belong to.
+  async function mayView(user, key) {
+    if (!key.startsWith('uploads-pending/')) return true;
+    if (user.role === 'admin') return true;
+    const own = user.memberId && key.startsWith('uploads-pending/' + user.memberId + '-');
+    return Boolean(own);
+  }
+
   // Small WebP copies for grids and the home globe. Falls back to the full photo if sharp is missing.
   r.get('/thumb/*key', async (req, res) => {
     const key = [].concat(req.params.key).join('/');
     if (!validKey(key)) return res.status(400).end();
+    if (!(await mayView(req.user, key))) return res.status(404).end();
     const buf = await thumbs.thumb(getStorage(), key, thumbs.pickWidth(req.query.w));
     if (!buf) {
       const sent = await getStorage().send(key, res);
@@ -188,6 +237,7 @@ module.exports = function yearbookRoutes(db) {
   r.get('/media/*key', async (req, res) => {
     const key = [].concat(req.params.key).join('/');
     if (!validKey(key)) return res.status(400).end();
+    if (!(await mayView(req.user, key))) return res.status(404).end();
     const sent = await getStorage().send(key, res);
     if (!sent) res.status(404).end();
   });

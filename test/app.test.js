@@ -50,7 +50,11 @@ function client() {
     const m = r.text.match(/name="_csrf" value="([^"]+)"/);
     return m && m[1];
   };
-  return { get: (u) => req('GET', u), post: (u, f) => req('POST', u, f), csrf };
+  async function upload(url, buf, token) {
+    const res = await fetch(base + url, { method: 'POST', headers: { cookie, 'content-type': 'image/jpeg', 'x-csrf-token': token }, body: buf });
+    return { status: res.status, json: await res.json().catch(() => null) };
+  }
+  return { get: (u) => req('GET', u), post: (u, f) => req('POST', u, f), csrf, upload };
 }
 
 async function makeUser(username, role, extra = {}) {
@@ -66,7 +70,7 @@ async function login(username, password = 'correct horse battery') {
 before(async () => {
   db = getDb();
   if (process.env.TEST_DATABASE_URL) {
-    for (const t of ['profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
+    for (const t of ['photo_uploads', 'profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
   }
   await migrate(db);
   await db('members').insert([
@@ -351,6 +355,66 @@ test('whatsapp number: the person and admins can set or clear it, others cannot'
   assert.equal((await db('members').where({ id: 'student_02' }).first()).phone, '919876543288');
   await owner.post('/class/student_01/phone', { _csrf: t, phone: '' });
   assert.equal((await db('members').where({ id: 'student_01' }).first()).phone, null);
+});
+
+test('photo upload: checks, approval queue, private until approved', async () => {
+  const sharp = require('sharp');
+  const facecheck = require('../src/facecheck');
+  const pic = (w, h) => sharp({ create: { width: w, height: h, channels: 3, background: '#887766' } }).jpeg().toBuffer();
+  const face = (score, box) => ({ score, box });
+  const owner = (await login('arun.r')).c;
+  const other = (await login('newbie', 'a much better secret')).c;
+  const admin = (await login('admin1')).c;
+  const t = await owner.csrf('/class/student_01');
+  const portrait = await pic(600, 800);
+
+  facecheck.setDetector(async () => [face(0.9, [150, 120, 200, 260])]);
+  assert.equal((await other.upload('/class/student_01/photo', portrait, await other.csrf('/class/student_01'))).status, 403);
+  assert.equal((await owner.upload('/class/student_01/photo', await pic(900, 500), t)).status, 422); // wide
+  assert.equal((await owner.upload('/class/student_01/photo', await pic(200, 300), t)).status, 422); // small
+  assert.equal((await owner.upload('/class/student_01/photo', Buffer.from('not a picture'), t)).status, 422);
+
+  facecheck.setDetector(async () => []);
+  assert.match((await owner.upload('/class/student_01/photo', portrait, t)).json.message, /clear face/);
+  facecheck.setDetector(async () => [face(0.9, [50, 100, 150, 200]), face(0.8, [350, 100, 150, 200])]);
+  assert.match((await owner.upload('/class/student_01/photo', portrait, t)).json.message, /more than one face/);
+  facecheck.setDetector(async () => [face(0.9, [20, 100, 80, 100])]);
+  assert.match((await owner.upload('/class/student_01/photo', portrait, t)).json.message, /too small/);
+
+  facecheck.setDetector(async () => [face(0.9, [150, 120, 200, 260])]);
+  const ok = await owner.upload('/class/student_01/photo', portrait, t);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.approved, false);
+  const up = await db('photo_uploads').where({ member_id: 'student_01', status: 'pending' }).first();
+  assert.match(up.key, /^uploads-pending\/student_01-/);
+  assert.equal((await db('members').where({ id: 'student_01' }).first()).photo_key, 'portraits/student_01.jpg');
+  assert.match((await owner.get('/class/student_01')).text, /waiting for approval/);
+  assert.doesNotMatch((await other.get('/class/student_01')).text, /name="photo"|data-photo-upload/);
+  assert.equal((await other.get('/media/' + up.key)).status, 404);
+  assert.equal((await owner.get('/media/' + up.key)).status, 200);
+  assert.equal((await admin.get('/media/' + up.key)).status, 200);
+
+  assert.match((await admin.get('/admin/photos')).text, /R. Arun/);
+  assert.equal((await other.get('/admin/photos')).status, 403);
+  const at = await admin.csrf('/admin/photos');
+  await admin.post('/admin/photos/' + up.id, { _csrf: at, action: 'approve' });
+  const after = await db('members').where({ id: 'student_01' }).first();
+  assert.match(after.photo_key, /^portraits-user\/student_01-/);
+  assert.equal((await other.get('/media/' + after.photo_key)).status, 200);
+  assert.equal((await db('photo_uploads').where({ id: up.id }).first()).status, 'approved');
+
+  // a rejected photo tells the person why
+  await owner.upload('/class/student_01/photo', portrait, t);
+  const up2 = await db('photo_uploads').where({ member_id: 'student_01', status: 'pending' }).first();
+  await admin.post('/admin/photos/' + up2.id, { _csrf: at, action: 'reject', note: 'Please send an older photo' });
+  assert.match((await owner.get('/class/student_01')).text, /Please send an older photo/);
+  assert.equal((await db('members').where({ id: 'student_01' }).first()).photo_key, after.photo_key);
+
+  // admin uploads for someone go straight in
+  const a2 = await admin.upload('/class/student_02/photo', portrait, at);
+  assert.equal(a2.json.approved, true);
+  assert.match((await db('members').where({ id: 'student_02' }).first()).photo_key, /^portraits-user\/student_02-/);
+  facecheck.setDetector(null);
 });
 
 test('signing in lands a classmate on their own page, others on home, and a followed link wins', async () => {

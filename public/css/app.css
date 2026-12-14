@@ -464,3 +464,12 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .whatsapp{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:18px 0}
 .social.wa{background:#25d366;border-color:#25d366;color:#06210f}
 .social.wa:hover{background:#1ebe5b;border-color:#1ebe5b;color:#06210f}
+
+/* photo upload */
+.photo-upload { margin: 1.25rem 0; padding: 1rem; border: 1px dashed var(--line, #c9bfae); border-radius: 12px; }
+.photo-upload .note.bad, .note.bad { color: #9a2a1a; }
+.photo-upload .note.ok { color: #2d6a3a; }
+.photo-queue { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.photo-queue .pair { display: flex; gap: .75rem; flex-wrap: wrap; }
+.photo-queue img { max-width: 100%; height: auto; border-radius: 8px; display: block; }
+.photo-reject { margin-top: .75rem; display: grid; gap: .5rem; }
