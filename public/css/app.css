@@ -473,3 +473,7 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .photo-queue .pair { display: flex; gap: .75rem; flex-wrap: wrap; }
 .photo-queue img { max-width: 100%; height: auto; border-radius: 8px; display: block; }
 .photo-reject { margin-top: .75rem; display: grid; gap: .5rem; }
+
+.profile-photo .photo-upload { margin: .6rem 0 0; padding: .6rem .75rem; text-align: center; }
+.profile-photo .photo-upload .note { font-size: .8rem; margin: .25rem 0; }
+.profile-photo .photo-upload .btn.small { padding: .35rem .9rem; font-size: .85rem; min-height: 0; }
