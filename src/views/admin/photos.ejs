@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Photos to approve</h1></header>
+<% if (flash) { %><p class="flash"><%= flash %></p><% } %>
+<p class="note">Each photo already passed the computer check: one clear face, upright, big enough. Please confirm it is a college-days passport-style photo of that person.</p>
+<% if (!rows.length) { %><p>Nothing is waiting.</p><% } %>
+<ul class="photo-queue">
+<% rows.forEach(function (p) { %>
+  <li class="card">
+    <h2><%= p.member_name %></h2>
+    <div class="pair">
+      <figure><img src="/thumb/<%= p.key %>?w=480" alt="New photo of <%= p.member_name %>" width="240"><figcaption>New</figcaption></figure>
+      <% if (p.current_key) { %><figure><img src="/thumb/<%= p.current_key %>?w=480" alt="Current photo of <%= p.member_name %>" width="240"><figcaption>Now showing</figcaption></figure><% } %>
+    </div>
+    <p class="note">Uploaded by <%= p.uploaded_by %> · <%= p.checks %></p>
+    <form method="post" action="/admin/photos/<%= p.id %>" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="approve">
+      <button class="btn">Approve and use it</button>
+    </form>
+    <form method="post" action="/admin/photos/<%= p.id %>" class="photo-reject">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="reject">
+      <label>Reason (they will see this)<input name="note" maxlength="200" placeholder="Not a college photo, please send an older one"></label>
+      <button class="btn ghost">Reject</button>
+    </form>
+  </li>
+<% }) %>
+</ul>
+<p><a class="btn ghost" href="/admin">Back to admin</a></p>
+<%- include('../partials/foot') %>

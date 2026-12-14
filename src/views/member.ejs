@@ -21,6 +21,16 @@
     </dl>
     <% if (m.privateFieldsShownBecause) { %><p class="note">Family and address are hidden from classmates. You see them because <%= m.privateFieldsShownBecause === 'admin' ? 'you are an admin' : 'this is your page' %>.</p><% } %>
     <% if (m.sourcePage) { %><p><a href="/booklet#page-<%= m.sourcePage %>">See the original booklet page</a></p><% } %>
+    <% if (canManage && photo) { %>
+    <section class="photo-upload" id="photo" data-photo-upload data-action="/class/<%= m.id %>/photo" data-csrf="<%= csrfToken %>" aria-label="Profile photo">
+      <h2 class="minor"><%= photo.mine ? 'Your photo' : 'Add your photo' %></h2>
+      <p class="note">Use a passport-style photo from your college days: only you, face to the camera, head and shoulders, upright. A volunteer approves it before it shows.</p>
+      <% if (photo.pending) { %><p class="note ok" role="status">Your new photo is waiting for approval.</p><% } %>
+      <% if (photo.rejected && photo.rejected.note && !photo.pending) { %><p class="note bad" role="status">Last photo not used: <%= photo.rejected.note %></p><% } %>
+      <label class="btn ghost">Choose a photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+      <p data-photo-status class="note" role="status"></p>
+    </section>
+    <% } %>
     <% if (m.whatsappUrl || canManage) { %>
     <section class="whatsapp" id="whatsapp" aria-label="WhatsApp">
       <% if (m.whatsappUrl) { %>
