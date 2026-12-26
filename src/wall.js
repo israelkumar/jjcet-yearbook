@@ -10,17 +10,22 @@ const MESSAGES = {
   hidden: 'Hidden. Only you, its writer and admins can see it now.',
   shown: 'Showing again.',
   removed: 'Note removed.',
+  wished: 'Your wish is posted.',
+  closed: 'Wishes open 7 days before a birthday and close after the day.',
 };
 
 const canWrite = (user) => user.role !== 'guest';
 const canHide = (user, note) => user.role === 'admin' || Boolean(note.to_member && user.memberId === note.to_member);
 const canDelete = (user, note) => user.role === 'admin' || (canWrite(user) && note.author_id === user.id);
 
-// Newest first. `to` limits it to one classmate's page.
-async function notesFor(db, user, { to, page = 1, size = 50 } = {}) {
+// Newest first. `to` limits it to one classmate's page, which shows everything written to them.
+// Otherwise `occasion` picks the list: birthday wishes, or (empty) the signing wall.
+async function notesFor(db, user, { to, occasion = null, page = 1, size = 50 } = {}) {
   const query = () => {
     const q = db('wall_notes as w');
     if (to) q.where('w.to_member', to);
+    else if (occasion) q.where('w.occasion', occasion);
+    else q.whereNull('w.occasion');
     // The shared guest account reads only notes written to the whole batch.
     if (user.role === 'guest') q.whereNull('w.to_member');
     // Until approved, only the writer and admins see a note. Rejected ones drop off the admin's wall.

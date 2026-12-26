@@ -7,4 +7,14 @@
   <% if (p.wishUrl) { %>
   <a class="btn ghost bday-wish" href="<%= p.wishUrl %>" target="_blank" rel="noopener noreferrer nofollow"><%- include('link-icon', { platform: 'whatsapp' }) %><span><%= p.direct ? 'Send wishes' : 'Wish (pick contact)' %></span><span class="sr-only"> to <%= p.name %> on WhatsApp (opens in a new tab)</span></a>
   <% } %>
+  <% if (wishBox && p.canWish) { %>
+  <details class="bday-write">
+    <summary>Write a wish on the wall<span class="sr-only"> for <%= p.name %></span></summary>
+    <form method="post" action="/birthdays/<%= p.id %>/wish" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Your wish for <%= p.name %><textarea name="body" rows="3" maxlength="<%= max %>" required></textarea></label>
+      <p><button class="btn">Post wish</button></p>
+    </form>
+  </details>
+  <% } %>
 </li>

@@ -194,6 +194,13 @@ async function createTables(db) {
     });
   }
 
+  // 'birthday' marks a wish written on the Birthdays page; other notes leave it empty.
+  if (!(await db.schema.hasColumn('wall_notes', 'occasion'))) {
+    await db.schema.alterTable('wall_notes', (t) => {
+      t.string('occasion', 20);
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();

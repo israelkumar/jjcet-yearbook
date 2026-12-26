@@ -12,6 +12,9 @@ function dayMonth(dob) {
   return { day, month };
 }
 
+// Wishes can be written from this many days before, up to the day itself.
+const WISH_DAYS = 7;
+
 // The date in India, wherever the server runs.
 function today(now = new Date()) {
   const [year, month, day] = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).split('-').map(Number);
@@ -35,4 +38,4 @@ function wishText(name, from) {
   return `Happy birthday, ${greetingName(name)}! 🎂 Wishing you good health and a wonderful year ahead.${from ? ` From ${from}, Mech 1994–98.` : ''}`;
 }
 
-module.exports = { MONTHS, dayMonth, today, dateIn, daysUntil, wishText };
+module.exports = { MONTHS, WISH_DAYS, dayMonth, today, dateIn, daysUntil, wishText };

@@ -566,6 +566,10 @@ article.message { margin-bottom: 1.5rem; }
 .bday-row img, .bday-blank { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--paper-2); flex: none; }
 .bday-who { flex: 1; min-width: 10rem; display: flex; flex-direction: column; }
 .bday-who span { color: var(--muted); font-size: .85rem; }
+.bday-write { flex-basis: 100%; }
+.bday-write summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.bday-write form { margin-top: .75rem; }
+.bday-wishes { margin-bottom: 3rem; }
 .bday-wish svg { width: 18px; height: 18px; flex: none; }
 /* Seven columns do not fit a phone: the list under the calendar carries the month there. */
 @media (max-width: 700px) { .bday-grid { display: none; } }
