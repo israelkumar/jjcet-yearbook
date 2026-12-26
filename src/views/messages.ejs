@@ -1,0 +1,43 @@
+<%- include('partials/head') %>
+<header class="section-head">
+  <p class="eyebrow">Chapter 03</p>
+  <h1>Messages</h1>
+  <p class="lead">From those who taught and led us. The Chairman of our years has <a href="/chairman">a page of his own</a>.</p>
+</header>
+<% if (done) { %><p class="<%= done === 'incomplete' ? 'warn' : 'flash' %>"><%= done === 'incomplete' ? 'Not saved: please give who it is from, their name and the message.' : done === 'removed' ? 'Removed.' : 'Saved.' %></p><% } %>
+<% if (!messages.length) { %><p class="lead">No messages yet.</p><% } %>
+<% messages.forEach(function (m) { %>
+<article class="card message<%= m.photo ? '' : ' no-photo' %>" id="m<%= m.id %>">
+  <% if (m.photo) { %><figure><img class="message-photo" src="/thumb/<%= m.photo %>?w=480" alt="<%= m.name %>" loading="lazy"></figure><% } %>
+  <div>
+    <p class="eyebrow"><%= roles[m.role] %></p>
+    <h2><%= m.name %></h2>
+    <% if (m.detail) { %><p class="note"><%= m.detail %></p><% } %>
+    <% m.body.split(/\n\s*\n/).forEach(function (para) { %><p><%= para.trim() %></p><% }) %>
+    <% if (user.role === 'admin') { %>
+    <div class="photo-upload" data-photo-upload data-action="/messages/<%= m.id %>/photo" data-csrf="<%= csrfToken %>">
+      <label class="linkish"><%= m.photo_key ? 'Change photo' : 'Add a photo' %><input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="note" data-photo-status role="status"></p>
+    </div>
+    <details>
+      <summary>Edit this message</summary>
+      <form method="post" action="/messages/<%= m.id %>" class="form"><%- include('partials/message-fields', { m: m }) %><p><button class="btn">Save changes</button></p></form>
+      <form method="post" action="/messages/<%= m.id %>/delete">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="note"><input type="checkbox" required> Yes, remove this message</label>
+        <button class="linkish">Remove</button>
+      </form>
+    </details>
+    <% } %>
+  </div>
+</article>
+<% }) %>
+<% if (user.role === 'admin') { %>
+<form method="post" action="/messages" class="form card message-edit">
+  <h2>Add a message</h2>
+  <%- include('partials/message-fields', { m: {} }) %>
+  <p><button class="btn">Add message</button></p>
+  <p class="note">You can add a photo once the message is saved.</p>
+</form>
+<% } %>
+<%- include('partials/foot') %>

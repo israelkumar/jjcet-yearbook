@@ -19,7 +19,7 @@ module.exports = function yearbookRoutes(db) {
   const CHAPTERS = [
     { no: 1, title: 'Cover and dedication', text: 'The title, the crest, and those we remember' },
     { no: 2, title: 'Chairman’s message', text: 'A word to the first batch', href: '/chairman' },
-    { no: 3, title: 'Messages', text: 'From the Director, HoD and faculty' },
+    { no: 3, title: 'Messages', text: 'From the Director, HoD and faculty', href: '/messages' },
     { no: 4, title: 'Our college', text: 'JJCET and the Mechanical department in 1994' },
     { no: 5, title: 'Four years', text: '1994 to 1998, semester by semester' },
     { no: 6, title: 'The class', text: 'Every graduate, then and now', href: '/class' },

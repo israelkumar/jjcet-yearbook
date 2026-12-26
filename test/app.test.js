@@ -70,7 +70,7 @@ async function login(username, password = 'correct horse battery') {
 before(async () => {
   db = getDb();
   if (process.env.TEST_DATABASE_URL) {
-    for (const t of ['gallery_photos', 'photo_uploads', 'profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
+    for (const t of ['messages', 'gallery_photos', 'photo_uploads', 'profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
   }
   await migrate(db);
   await db('members').insert([
@@ -635,4 +635,40 @@ test('chapter 2: everyone reads the Chairman’s message, only an admin can writ
   assert.match(page, /Dear &lt;b&gt;students&lt;\/b&gt;<\/p><p>வாழ்த்துகள்/);
   assert.doesNotMatch(page, /first draft/);
   assert.match((await reader.get('/')).text, /href="\/chairman"/);
+});
+
+test('chapter 3: an admin adds, edits, photographs and removes messages; others only read', async () => {
+  const sharp = require('sharp');
+  const picture = await sharp({ create: { width: 500, height: 600, channels: 3, background: '#445566' } }).jpeg().toBuffer();
+  await makeUser('msg3.admin', 'admin');
+  const admin = (await login('msg3.admin')).c;
+  const reader = (await login('arun.r')).c;
+  assert.match((await reader.get('/messages')).text, /No messages yet/);
+  const token = await reader.csrf('/class/student_01');
+  const message = { role: 'faculty', name: 'Test Lecturer', detail: 'Thermodynamics', body: 'Best <i>wishes</i>' };
+  assert.equal((await reader.post('/messages', { _csrf: token, ...message })).status, 403);
+  const adminToken = await admin.csrf('/messages');
+  assert.match((await admin.post('/messages', { _csrf: adminToken, ...message, name: '' })).location, /done=incomplete/);
+  assert.match((await admin.post('/messages', { _csrf: adminToken, ...message, role: '__proto__' })).location, /done=incomplete/);
+  await admin.post('/messages', { _csrf: adminToken, ...message });
+  await admin.post('/messages', { _csrf: adminToken, role: 'current_chairman', name: 'Test Chair', body: 'Welcome back' });
+  let page = (await reader.get('/messages')).text;
+  assert.ok(page.indexOf('Test Chair') < page.indexOf('Test Lecturer'), 'Chairman comes before faculty');
+  assert.match(page, /Best &lt;i&gt;wishes/);
+  assert.doesNotMatch(page, /Add a message|Edit this message/);
+
+  const row = await db('messages').where({ name: 'Test Lecturer' }).first();
+  const url = `/messages/${row.id}`;
+  assert.equal((await reader.upload(url + '/photo', picture, token)).status, 403);
+  assert.equal((await admin.upload(url + '/photo', picture, adminToken)).json.ok, true);
+  const { photo_key: key } = await db('messages').where({ id: row.id }).first();
+  assert.equal((await reader.get('/media/' + key)).status, 200);
+  await admin.post(url, { _csrf: adminToken, ...message, body: 'Edited words' });
+  page = (await reader.get('/messages')).text;
+  assert.match(page, /Edited words/);
+  assert.ok(page.includes(key), 'editing keeps the photo');
+  assert.equal((await reader.post(url + '/delete', { _csrf: token })).status, 403);
+  await admin.post(url + '/delete', { _csrf: adminToken });
+  assert.equal(await db('messages').where({ id: row.id }).first(), undefined);
+  assert.ok(!fs.existsSync(path.join(tmp, 'media', key)));
 });

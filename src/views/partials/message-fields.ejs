@@ -1,0 +1,7 @@
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<label>From
+  <select name="role" required><% Object.entries(roles).forEach(function (e) { %><option value="<%= e[0] %>"<%= m.role === e[0] ? ' selected' : '' %>><%= e[1] %></option><% }) %></select>
+</label>
+<label>Name<input name="name" maxlength="120" required value="<%= m.name || '' %>"></label>
+<label>Subject or post (optional)<input name="detail" maxlength="120" value="<%= m.detail || '' %>"></label>
+<label>Message, exactly as they gave it (Tamil or English; leave a blank line between paragraphs)<textarea name="body" rows="8" maxlength="6000" required><%= m.body || '' %></textarea></label>
