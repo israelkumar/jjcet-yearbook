@@ -53,9 +53,12 @@
       <% if (canManage) { %>
       <form method="post" action="/class/<%= m.id %>/phone" class="link-add">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <label>WhatsApp number<input type="tel" name="phone" value="<%= phoneValue || '' %>" placeholder="98765 43210 or +91 98765 43210" autocomplete="tel" inputmode="tel" maxlength="30"></label>
+        <label class="cc">Country code
+          <select name="cc" required><% countryCodes.forEach(function (c) { %><option value="<%= c[0] %>"<%= c[0] === phoneParts.code ? ' selected' : '' %>>+<%= c[0] %> <%= c[1] %></option><% }) %></select>
+        </label>
+        <label>WhatsApp number<input type="tel" name="phone" value="<%= phoneParts.number %>" placeholder="98765 43210" autocomplete="tel-national" inputmode="tel" maxlength="30"></label>
         <button class="btn ghost"><%= m.hasPhone ? 'Update number' : 'Save number' %></button>
-        <p class="note">Leave it empty and save to remove the number.<% if (phoneMsg === 'bad') { %> That does not look like a phone number.<% } else if (phoneMsg === 'saved') { %> Saved.<% } %></p>
+        <p class="note">For a country not listed, type the full number starting with +. Leave it empty and save to remove the number.<% if (phoneMsg === 'bad') { %> That does not look like a phone number.<% } else if (phoneMsg === 'saved') { %> Saved.<% } %></p>
       </form>
       <% } %>
       <% if (canManage && m.hasPhone) { %>
