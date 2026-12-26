@@ -4,7 +4,7 @@
     <div>
       <p class="eyebrow">Chapter 06</p>
       <h1>The class of 1998</h1>
-      <p class="lead">Every graduate of the first Mechanical batch, in the order of the original booklet.</p>
+      <p class="lead">Every graduate of the first Mechanical batch, <%= ownShown ? 'you first, then ' : '' %>in the order of the original booklet.</p>
     </div>
     <nav class="view-toggle" aria-label="View">
       <a href="/class" class="<%= view === 'reel' ? 'on' : '' %>" <%= view === 'reel' ? 'aria-current=page' : '' %>>Reel</a>

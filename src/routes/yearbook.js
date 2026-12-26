@@ -10,6 +10,7 @@ const thumbs = require('../thumbs');
 const memberCache = require('../membercache');
 const { normalizePhone } = require('../phone');
 const photoupload = require('../photoupload');
+const gallery = require('../gallery');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -17,12 +18,13 @@ module.exports = function yearbookRoutes(db) {
 
   const CHAPTERS = [
     { no: 1, title: 'Cover and dedication', text: 'The title, the crest, and those we remember' },
-    { no: 3, title: 'Messages', text: 'From the Chairman, Director, HoD and faculty' },
+    { no: 2, title: 'Chairman’s message', text: 'A word to the first batch', href: '/chairman' },
+    { no: 3, title: 'Messages', text: 'From the Director, HoD and faculty' },
     { no: 4, title: 'Our college', text: 'JJCET and the Mechanical department in 1994' },
     { no: 5, title: 'Four years', text: '1994 to 1998, semester by semester' },
     { no: 6, title: 'The class', text: 'Every graduate, then and now', href: '/class' },
     { no: 8, title: 'Batch awards', text: 'The titles friends gave, and new ones' },
-    { no: 10, title: 'Gallery', text: 'Old and new photos from everyone' },
+    { no: 10, title: 'Gallery', text: 'Old and new photos from everyone', href: '/gallery' },
     { no: 11, title: 'Where are we now', text: 'Cities, careers and a map of the batch' },
     { no: 12, title: 'Signing wall', text: 'Leave a note for the batch' },
     { no: 13, title: 'The 1998 booklet', text: 'Every original page, as printed', href: '/booklet' },
@@ -33,12 +35,16 @@ module.exports = function yearbookRoutes(db) {
     return rows.map((m) => presentMember(m, viewer));
   }
 
+  // The signed-in classmate comes first; everyone else keeps the booklet order.
+  const ownFirst = (list, viewer) => [...list].sort((a, b) => (b.id === viewer.memberId) - (a.id === viewer.memberId));
+
   r.get('/', async (req, res) => {
     const [all, [{ n: pageCount }]] = await Promise.all([people(req.user), db('booklet_pages').count({ n: '*' })]);
     const students = all.filter((p) => p.category === 'student');
     res.render('home', {
       title: 'Home',
       students,
+      reelStudents: ownFirst(students, req.user),
       remembered: students.filter((p) => p.inMemoriam),
       featured: students.find((p) => p.id === config.featuredId) || null,
       classCount: students.length,
@@ -49,13 +55,31 @@ module.exports = function yearbookRoutes(db) {
     });
   });
 
+  // Chapter 02. The words are typed in by an admin; nothing is written on the Chairman's behalf.
+  const CHAIRMAN_KEY = 'message_chairman';
+  r.get('/chairman', async (req, res) => {
+    const chairman = (await people(req.user)).find((p) => p.category === 'leadership' && p.nickname === 'Chairman') || null;
+    const saved = await db('settings').where({ key: CHAIRMAN_KEY }).first();
+    const page = chairman && await db('members').where({ id: chairman.id }).first('source_page');
+    res.render('chairman', { title: 'Chairman’s message', chairman, message: saved ? saved.value : '', bookletPage: page && page.source_page, saved: req.query.saved === '1' });
+  });
+
+  r.post('/chairman', auth.requireRole('admin'), async (req, res) => {
+    const value = String(req.body.message || '').replace(/\r\n/g, '\n').trim().slice(0, 6000);
+    await db('settings').insert({ key: CHAIRMAN_KEY, value }).onConflict('key').merge();
+    await audit(db, req, 'message_saved', 'chairman');
+    res.redirect('/chairman?saved=1');
+  });
+
   r.get('/class', async (req, res) => {
     const all = await people(req.user);
+    const students = ownFirst(all.filter((p) => p.category === 'student'), req.user);
     res.render('class', {
       title: 'The class',
       view: req.query.view === 'grid' ? 'grid' : 'reel',
       leaders: all.filter((p) => p.category === 'leadership'),
-      students: all.filter((p) => p.category === 'student'),
+      students,
+      ownShown: students.some((p) => p.id === req.user.memberId),
     });
   });
 
@@ -225,7 +249,9 @@ module.exports = function yearbookRoutes(db) {
 
   // Pictures that are not approved yet can only be opened by an admin or the person they belong to.
   async function mayView(user, key) {
-    if (!key.startsWith('uploads-pending/')) return true;
+    const low = key.toLowerCase();
+    if (low.startsWith(gallery.PREFIX)) return gallery.canSee(user, await db('gallery_photos').where({ key }).first());
+    if (!low.startsWith('uploads-pending/')) return true;
     if (user.role === 'admin') return true;
     const own = user.memberId && key.startsWith('uploads-pending/' + user.memberId + '-');
     return Boolean(own);
