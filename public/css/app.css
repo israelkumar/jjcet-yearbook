@@ -514,3 +514,14 @@ input#gal-files:focus-visible + * , .gal-upload p:focus-within label.btn { outli
 .message p { max-width: 68ch; white-space: pre-line; overflow-wrap: anywhere; }
 .message-edit { margin-top: 2rem; }
 @media (max-width: 640px) { .message { grid-template-columns: 1fr; } .message figure { max-width: 220px; } }
+
+/* chapter 03: messages */
+article.message { margin-bottom: 1.5rem; }
+.message.no-photo { grid-template-columns: 1fr; }
+.message-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-card); }
+.message h2 { font-size: 1.5rem; }
+.message summary { cursor: pointer; color: var(--accent); min-height: 44px; }
+.message details .form { margin: .75rem 0; }
+.message .photo-upload label { display: inline-flex; align-items: center; }
+.message .photo-upload label:focus-within { outline: 2px solid var(--accent); }
+.message-edit { margin-top: 2rem; }

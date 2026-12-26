@@ -1,7 +1,5 @@
 // Photo upload: shrinks the picture in the browser (phone photos are huge), then sends it for checking.
-(function () {
-  var box = document.querySelector('[data-photo-upload]');
-  if (!box) return;
+document.querySelectorAll('[data-photo-upload]').forEach(function (box) {
   var input = box.querySelector('input[type=file]');
   var status = box.querySelector('[data-photo-status]');
   var MAX = 1600;
@@ -42,9 +40,9 @@
       return res.json().catch(function () { return { ok: false, message: 'Something went wrong. Please try again.' }; });
     }).then(function (out) {
       say(out.message, !out.ok);
-      if (out.ok) setTimeout(function () { location.href = location.pathname + '#photo'; location.reload(); }, 1500);
+      if (out.ok) setTimeout(function () { location.hash = box.closest('article[id]') ? box.closest('article').id : 'photo'; location.reload(); }, 1500);
     }).catch(function () {
       say('We could not read that picture. Please try a JPG or PNG photo.', true);
     }).then(function () { input.value = ''; });
   });
-})();
+});

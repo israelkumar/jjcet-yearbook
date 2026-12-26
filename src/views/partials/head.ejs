@@ -12,7 +12,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/app.css?v=<%= v %>">
   <script src="/static/js/reel.js?v=<%= v %>" defer></script>
-<% if (path.startsWith('/class/')) { %>  <script src="/static/js/photo.js?v=<%= v %>" defer></script>
+<% if (path.startsWith('/class/') || path === '/messages') { %>  <script src="/static/js/photo.js?v=<%= v %>" defer></script>
 <% } %>
 <% if (path === '/gallery' || path === '/admin/gallery') { %>  <script src="/static/js/gallery.js?v=<%= v %>" defer></script>
 <% } %>

@@ -158,6 +158,19 @@ async function createTables(db) {
     });
   }
 
+  // Chapter 03 messages, typed in by an admin.
+  if (!(await has('messages'))) {
+    await db.schema.createTable('messages', (t) => {
+      t.increments('id').primary();
+      t.string('role', 20).notNullable();
+      t.string('name', 120).notNullable();
+      t.string('detail', 120);
+      t.text('body').notNullable();
+      t.string('photo_key', 200);
+      t.timestamps(true, true);
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();
@@ -178,7 +191,7 @@ async function createTables(db) {
 // database owner, which bypasses RLS, so it is unaffected.
 async function lockDownPostgres(db) {
   if (db.client.config.client !== 'pg') return;
-  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads', 'gallery_photos']) {
+  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads', 'gallery_photos', 'messages']) {
     await db.raw('alter table ?? enable row level security', [t]);
   }
 }
