@@ -8,7 +8,7 @@ const { audit } = require('../audit');
 const { linksFor, normalizeUrl, platformFor, canManage, MAX_LINKS } = require('../links');
 const thumbs = require('../thumbs');
 const memberCache = require('../membercache');
-const { normalizePhone } = require('../phone');
+const { CODES, normalizePhone, splitPhone } = require('../phone');
 const photoupload = require('../photoupload');
 const gallery = require('../gallery');
 const wall = require('../wall');
@@ -141,7 +141,8 @@ module.exports = function yearbookRoutes(db) {
       links: await linksFor(db, row.id, req.user),
       canManage: canManage(req.user, row.id),
       photo: await photoState(row, req.user),
-      phoneValue: canManage(req.user, row.id) ? row.phone : null,
+      phoneParts: canManage(req.user, row.id) ? splitPhone(row.phone) : null,
+      countryCodes: CODES,
       phoneMsg: ['saved', 'bad'].includes(req.query.phone) ? req.query.phone : null,
       welcome: req.query.welcome === '1' && req.user && req.user.memberId === row.id,
       linkMsg: ['added', 'removed', 'confirmed', 'unsupported', 'duplicate', 'full'].includes(req.query.links) ? req.query.links : null,
@@ -251,7 +252,7 @@ module.exports = function yearbookRoutes(db) {
     const row = await manageTarget(req, res);
     if (!row) return;
     const raw = String(req.body.phone || '').trim();
-    const phone = raw ? normalizePhone(raw) : null;
+    const phone = raw ? normalizePhone(raw, req.body.cc || '91') : null;
     if (raw && !phone) return res.redirect(`/class/${row.id}?phone=bad#whatsapp`);
     await db('members').where({ id: row.id }).update({ phone, show_phone: true, updated_at: new Date() });
     memberCache.clear();

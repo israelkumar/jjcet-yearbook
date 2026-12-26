@@ -795,3 +795,25 @@ test('birthday wishes: shown at once, only near the day, kept off the signing wa
   assert.doesNotMatch((await reader.get('/birthdays')).text, /Many happy returns/);
   assert.match((await owner.get('/birthdays')).text, /Many happy returns/);
 });
+
+test('whatsapp number: country code is chosen on the form, +91 when not given', async () => {
+  const { normalizePhone, splitPhone } = require('../src/phone');
+  assert.equal(normalizePhone('98765 43210'), '919876543210');
+  assert.equal(normalizePhone('+65 9123 4567'), '6591234567');
+  assert.equal(normalizePhone('9123 4567', '65'), '6591234567');
+  assert.equal(normalizePhone('971501234567'), '971501234567');
+  assert.equal(normalizePhone('+91 12345', '65'), null);
+  assert.equal(normalizePhone('98765432101', '91'), null);
+  assert.deepEqual(splitPhone('6591234567'), { code: '65', number: '91234567' });
+  assert.deepEqual(splitPhone('99912345678'), { code: '91', number: '+99912345678' });
+
+  await makeUser('code.admin', 'admin');
+  const admin = (await login('code.admin')).c;
+  await db('members').where({ id: 'student_01' }).update({ phone: null });
+  const page = (await admin.get('/class/student_01')).text;
+  assert.match(page, /<option value="91" selected>/);
+  const token = await admin.csrf('/class/student_01');
+  await admin.post('/class/student_01/phone', { _csrf: token, cc: '65', phone: '9123 4567' });
+  assert.equal((await db('members').where({ id: 'student_01' }).first()).phone, '6591234567');
+  assert.match((await admin.get('/class/student_01')).text, /<option value="65" selected>/);
+});
