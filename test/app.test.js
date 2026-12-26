@@ -817,3 +817,25 @@ test('whatsapp number: country code is chosen on the form, +91 when not given', 
   assert.equal((await db('members').where({ id: 'student_01' }).first()).phone, '6591234567');
   assert.match((await admin.get('/class/student_01')).text, /<option value="65" selected>/);
 });
+
+test('gallery years: every year from 1998 to now, in order, and old "after" photos still show', async () => {
+  const { yearList } = require('../src/gallery');
+  const keys = Object.keys(yearList(2001));
+  assert.deepEqual(keys, ['y1', 'y2', 'y3', 'y4', 'c1998', 'c1999', 'c2000', 'c2001', 'unsure']);
+  await makeUser('years.admin', 'admin');
+  const admin = (await login('years.admin')).c;
+  const year = new Date().getUTCFullYear() - 1;
+  const page = (await admin.get('/gallery')).text;
+  assert.match(page, new RegExp('<option value="c' + year + '">' + year + '</option>'));
+  assert.doesNotMatch(page, /After 1998/);
+  assert.doesNotMatch(page, /year=c2005"/);
+  const now = new Date();
+  await db('gallery_photos').insert([
+    { key: 'gallery/old.jpg', year: 'after', category: 'reunions', uploader_id: 1, uploaded_by: 'x', status: 'approved', created_at: now, updated_at: now },
+    { key: 'gallery/new.jpg', year: 'c2005', category: 'reunions', uploader_id: 1, uploaded_by: 'x', status: 'approved', created_at: now, updated_at: now },
+  ]);
+  const after = (await admin.get('/gallery')).text;
+  assert.match(after, /After 1998 · Reunions/);
+  assert.match(after, /year=c2005"/);
+  await db('gallery_photos').whereIn('key', ['gallery/old.jpg', 'gallery/new.jpg']).del();
+});

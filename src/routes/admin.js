@@ -243,7 +243,7 @@ module.exports = function adminRoutes(db) {
     const waiting = () => db('gallery_photos').where({ status: 'pending' });
     const [{ n }] = await waiting().count({ n: '*' });
     const rows = await waiting().orderBy('id').limit(60);
-    res.render('admin/gallery', { title: 'Gallery photos', rows, total: Number(n), years: gallery.YEARS, labels: gallery.CATEGORIES, flash: req.query.flash || null });
+    res.render('admin/gallery', { title: 'Gallery photos', rows, total: Number(n), years: { ...gallery.yearList(), ...gallery.OLD_YEARS }, labels: gallery.CATEGORIES, flash: req.query.flash || null });
   });
 
   r.post('/gallery', async (req, res) => {

@@ -11,7 +11,7 @@
   <p class="note">Up to <%= batch %> at a time. Choose the year and category for all of them, then change any one that differs. <% if (user.role !== 'admin') { %>An admin approves them before others can see them.<% } %></p>
   <div class="form gal-batch">
     <label>Year
-      <select data-batch-year><option value="">Choose a year</option><% Object.entries(years).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select>
+      <select data-batch-year><option value="">Choose a year</option><% Object.entries(choices).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select>
     </label>
     <label>Category
       <select data-batch-category><option value="">Choose a category</option><% categories.forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select>
@@ -43,7 +43,7 @@
 
 <nav class="view-toggle gal-filter" aria-label="Year">
   <a href="<%= link({ year: null }) %>" class="<%= year ? '' : 'on' %>">All years</a>
-  <% Object.entries(years).forEach(function (e) { %><a href="<%= link({ year: e[0] }) %>" class="<%= year === e[0] ? 'on' : '' %>"><%= e[1].split(' · ')[0] %></a><% }) %>
+  <% filterYears.forEach(function (e) { %><a href="<%= link({ year: e[0] }) %>" class="<%= year === e[0] ? 'on' : '' %>"><%= e[1].split(' · ')[0] %></a><% }) %>
 </nav>
 <nav class="view-toggle gal-filter" aria-label="Category">
   <a href="<%= link({ category: null }) %>" class="<%= category ? '' : 'on' %>">Everything</a>
