@@ -11,6 +11,7 @@ const memberCache = require('../membercache');
 const { normalizePhone } = require('../phone');
 const photoupload = require('../photoupload');
 const gallery = require('../gallery');
+const wall = require('../wall');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -26,7 +27,7 @@ module.exports = function yearbookRoutes(db) {
     { no: 8, title: 'Batch awards', text: 'The titles friends gave, and new ones' },
     { no: 10, title: 'Gallery', text: 'Old and new photos from everyone', href: '/gallery' },
     { no: 11, title: 'Where are we now', text: 'Cities, careers and a map of the batch' },
-    { no: 12, title: 'Signing wall', text: 'Leave a note for the batch' },
+    { no: 12, title: 'Signing wall', text: 'Leave a note for the batch', href: '/wall' },
     { no: 13, title: 'The 1998 booklet', text: 'Every original page, as printed', href: '/booklet' },
   ];
 
@@ -98,6 +99,10 @@ module.exports = function yearbookRoutes(db) {
       phoneMsg: ['saved', 'bad'].includes(req.query.phone) ? req.query.phone : null,
       welcome: req.query.welcome === '1' && req.user && req.user.memberId === row.id,
       linkMsg: ['added', 'removed', 'confirmed', 'unsupported', 'duplicate', 'full'].includes(req.query.links) ? req.query.links : null,
+      notes: (await wall.notesFor(db, req.user, { to: row.id, size: 100 })).notes,
+      canWrite: wall.canWrite(req.user),
+      noteMax: wall.MAX_LENGTH,
+      wallMsg: wall.MESSAGES[req.query.wall] || null,
       prev: i > 0 ? rows[i - 1] : null,
       next: i >= 0 && i < rows.length - 1 ? rows[i + 1] : null,
     });

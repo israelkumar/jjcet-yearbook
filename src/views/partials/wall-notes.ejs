@@ -1,0 +1,24 @@
+<ul class="wall">
+<% notes.forEach(function (n) { %>
+  <li class="wall-note<%= n.hidden ? ' is-hidden' : '' %>">
+    <% if (showTo) { %><p class="eyebrow"><% if (n.to_member) { %>To <a href="/class/<%= n.to_member %>"><%= n.to_name %></a><% } else { %>To the batch<% } %></p><% } %>
+    <p class="wall-body"><%= n.body %></p>
+    <p class="note">— <% if (n.author_member) { %><a href="/class/<%= n.author_member %>"><%= n.author_name %></a><% } else { %><%= n.author_name %><% } %> · <%= new Date(n.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) %><% if (n.hidden) { %> · <em>hidden</em><% } %><% if (n.status === 'pending') { %> · <em>waiting for approval</em><% } else if (n.status === 'rejected') { %> · <em>not approved</em><% } %></p>
+    <% if (n.status === 'pending' && user.role === 'admin') { %><p><a href="/admin/wall">Review notes waiting</a></p><% } %>
+    <% if (n.canHide && n.status === 'approved') { %>
+    <form method="post" action="/wall/<%= n.id %>/hide" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="from" value="<%= from %>"><input type="hidden" name="hidden" value="<%= n.hidden ? '0' : '1' %>">
+      <button class="linkish"><%= n.hidden ? 'Show again' : 'Hide' %></button>
+    </form>
+    <% } %>
+    <% if (n.canDelete) { %>
+    <details class="wall-remove"><summary>Remove</summary>
+      <form method="post" action="/wall/<%= n.id %>/delete">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="from" value="<%= from %>">
+        <button class="linkish">Yes, delete this note</button>
+      </form>
+    </details>
+    <% } %>
+  </li>
+<% }) %>
+</ul>

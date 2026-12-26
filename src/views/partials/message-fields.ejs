@@ -1,6 +1,6 @@
 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <label>From
-  <select name="role" required><% Object.entries(roles).forEach(function (e) { %><option value="<%= e[0] %>"<%= m.role === e[0] ? ' selected' : '' %>><%= e[1] %></option><% }) %></select>
+  <select name="role" required><% if (!m.role) { %><option value="">Choose: Director, HoD, faculty or current Chairman</option><% } %><% Object.entries(roles).forEach(function (e) { %><option value="<%= e[0] %>"<%= m.role === e[0] ? ' selected' : '' %>><%= e[1] %></option><% }) %></select>
 </label>
 <label>Name<input name="name" maxlength="120" required value="<%= m.name || '' %>"></label>
 <label>Subject or post (optional)<input name="detail" maxlength="120" value="<%= m.detail || '' %>"></label>

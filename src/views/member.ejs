@@ -141,4 +141,17 @@
     </section>
   </div>
 </article>
+<section class="profile-wall" id="wall" aria-labelledby="wall-h">
+  <h2 id="wall-h" class="minor">Signatures for <%= m.name %></h2>
+  <% if (wallMsg) { %><p class="note" role="status"><%= wallMsg %></p><% } %>
+  <% if (canWrite && user.memberId !== m.id) { %>
+  <form method="post" action="/wall" class="form wall-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="to" value="<%= m.id %>"><input type="hidden" name="from" value="profile">
+    <label>Leave a note<textarea name="body" rows="3" maxlength="<%= noteMax %>" required></textarea></label>
+    <p><button class="btn ghost">Sign</button></p>
+  </form>
+  <% } %>
+  <% if (!notes.length) { %><p class="note">No signatures yet.</p><% } %>
+  <%- include('partials/wall-notes', { notes: notes, showTo: false, from: 'profile' }) %>
+</section>
 <%- include('partials/foot') %>

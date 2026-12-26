@@ -171,6 +171,29 @@ async function createTables(db) {
     });
   }
 
+  // Chapter 12 notes. to_member is empty for a note to the whole batch.
+  if (!(await has('wall_notes'))) {
+    await db.schema.createTable('wall_notes', (t) => {
+      t.increments('id').primary();
+      t.string('to_member', 40).references('members.id').onDelete('CASCADE');
+      t.integer('author_id').notNullable();
+      t.string('author_name', 120).notNullable();
+      t.string('author_member', 40);
+      t.text('body').notNullable();
+      t.boolean('hidden').notNullable().defaultTo(false);
+      t.timestamps(true, true);
+      t.index(['to_member']);
+      t.index(['author_id']);
+    });
+  }
+
+  // Notes wait for an admin before others see them. pending, approved or rejected.
+  if (!(await db.schema.hasColumn('wall_notes', 'status'))) {
+    await db.schema.alterTable('wall_notes', (t) => {
+      t.string('status', 20).notNullable().defaultTo('pending');
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();
@@ -191,7 +214,7 @@ async function createTables(db) {
 // database owner, which bypasses RLS, so it is unaffected.
 async function lockDownPostgres(db) {
   if (db.client.config.client !== 'pg') return;
-  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads', 'gallery_photos', 'messages']) {
+  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads', 'gallery_photos', 'messages', 'wall_notes']) {
     await db.raw('alter table ?? enable row level security', [t]);
   }
 }

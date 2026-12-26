@@ -20,6 +20,10 @@
     <% if (bookletPage) { %><p><a href="/booklet#page-<%= bookletPage %>">See this page of the 1998 booklet</a></p><% } %>
   </div>
 </article>
+<p class="actions message-more">
+  <a class="btn ghost" href="/messages">Messages from the Director, HoD, faculty and current Chairman</a>
+  <% if (user.role === 'admin') { %><a class="btn" href="/messages#add">Add one of these messages</a><% } %>
+</p>
 <% if (user.role === 'admin') { %>
 <form method="post" action="/chairman" class="form card message-edit">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">

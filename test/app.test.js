@@ -70,7 +70,7 @@ async function login(username, password = 'correct horse battery') {
 before(async () => {
   db = getDb();
   if (process.env.TEST_DATABASE_URL) {
-    for (const t of ['messages', 'gallery_photos', 'photo_uploads', 'profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
+    for (const t of ['wall_notes', 'messages', 'gallery_photos', 'photo_uploads', 'profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
   }
   await migrate(db);
   await db('members').insert([
@@ -671,4 +671,61 @@ test('chapter 3: an admin adds, edits, photographs and removes messages; others 
   await admin.post(url + '/delete', { _csrf: adminToken });
   assert.equal(await db('messages').where({ id: row.id }).first(), undefined);
   assert.ok(!fs.existsSync(path.join(tmp, 'media', key)));
+});
+
+test('chapter 12: signing the wall, and who may see, hide or delete a note', async () => {
+  await makeUser('wall.writer', 'classmate');
+  await makeUser('wall.third', 'classmate');
+  await makeUser('wall.guest', 'guest');
+  const writer = (await login('wall.writer')).c;
+  const owner = (await login('arun.r')).c; // student_01
+  const third = (await login('wall.third')).c;
+  const guest = (await login('wall.guest')).c;
+  const token = await writer.csrf('/wall');
+  assert.match((await writer.post('/wall', { _csrf: token, body: '  ' })).location, /done=empty/);
+  assert.match((await writer.post('/wall', { _csrf: token, body: 'x'.repeat(601) })).location, /done=long/);
+  assert.match((await writer.post('/wall', { _csrf: token, body: 'nobody', to: 'leader_01' })).location, /done=empty/);
+  assert.match((await writer.post('/wall', { _csrf: token, body: 'Hello <b>batch</b>' })).location, /done=waiting/);
+  const signed = await writer.post('/wall', { _csrf: token, body: 'Just for Arun', to: 'student_01', from: 'profile' });
+  assert.equal(signed.location, '/class/student_01?wall=waiting#wall');
+
+  // Waiting: the writer and admins only, not even the person it is for.
+  assert.match((await writer.get('/wall')).text, /waiting for approval/);
+  for (const c of [third, owner, guest]) assert.doesNotMatch((await c.get('/wall')).text, /Just for Arun|Hello/);
+  assert.doesNotMatch((await owner.get('/class/student_01')).text, /Just for Arun/);
+  assert.equal((await third.get('/admin/wall')).status, 403);
+  await writer.post('/wall', { _csrf: token, body: 'Please reject me' });
+  await makeUser('wall.admin', 'admin');
+  const admin = (await login('wall.admin')).c;
+  assert.match((await admin.get('/admin/wall')).text, /Just for Arun/);
+  const adminToken = await admin.csrf('/admin/wall');
+  const ids = await db('wall_notes').orderBy('id').select('id');
+  for (const [i, row] of ids.entries()) await admin.post('/admin/wall', { _csrf: adminToken, id: String(row.id), action: i < 2 ? 'approve' : 'reject' });
+  assert.doesNotMatch((await third.get('/wall')).text, /Please reject me/);
+  assert.match((await writer.get('/wall')).text, /not approved/);
+  const note = await db('wall_notes').where({ to_member: 'student_01' }).first();
+  assert.match((await third.get('/wall')).text, /Hello &lt;b&gt;batch/);
+  assert.match((await third.get('/class/student_01')).text, /Just for Arun/);
+
+  // The shared guest reads batch notes only, and cannot write.
+  const guestWall = (await guest.get('/wall')).text;
+  assert.match(guestWall, /Hello/);
+  assert.doesNotMatch(guestWall, /Just for Arun|Sign the wall/);
+  assert.doesNotMatch((await guest.get('/class/student_01')).text, /Just for Arun/);
+  const guestToken = guestWall.match(/name="_csrf" value="([^"]+)"/)[1];
+  assert.equal((await guest.post('/wall', { _csrf: guestToken, body: 'hi' })).status, 403);
+
+  const thirdToken = await third.csrf('/wall');
+  assert.equal((await third.post(`/wall/${note.id}/hide`, { _csrf: thirdToken, hidden: '1' })).status, 403);
+  assert.equal((await third.post(`/wall/${note.id}/delete`, { _csrf: thirdToken })).status, 403);
+  const ownerToken = await owner.csrf('/class/student_01');
+  assert.equal((await owner.post(`/wall/${note.id}/delete`, { _csrf: ownerToken })).status, 403);
+  await owner.post(`/wall/${note.id}/hide`, { _csrf: ownerToken, hidden: '1', from: 'profile' });
+  assert.doesNotMatch((await third.get('/wall')).text, /Just for Arun/);
+  assert.doesNotMatch((await third.get('/class/student_01')).text, /Just for Arun/);
+  assert.match((await owner.get('/class/student_01')).text, /Just for Arun/);
+  assert.match((await writer.get('/wall')).text, /Just for Arun/);
+
+  await writer.post(`/wall/${note.id}/delete`, { _csrf: token });
+  assert.equal(await db('wall_notes').where({ id: note.id }).first(), undefined);
 });
