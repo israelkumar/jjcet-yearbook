@@ -1,0 +1,10 @@
+<li class="bday-row">
+  <% if (p.thumbUrl) { %><img src="<%= p.thumbUrl %>?w=160" alt="" width="56" height="56" loading="lazy"><% } else { %><span class="bday-blank" aria-hidden="true"></span><% } %>
+  <div class="bday-who">
+    <a href="/class/<%= p.id %>"><%= p.name %></a>
+    <span><%= p.day %> <%= months[p.month - 1] %><% if (p.nickname) { %> · <%= p.nickname %><% } %><% if (p.mine) { %> · That is you<% } %><% if (p.inMemoriam) { %> · Remembered<% } %></span>
+  </div>
+  <% if (p.wishUrl) { %>
+  <a class="btn ghost bday-wish" href="<%= p.wishUrl %>" target="_blank" rel="noopener noreferrer nofollow"><%- include('link-icon', { platform: 'whatsapp' }) %><span><%= p.direct ? 'Send wishes' : 'Wish (pick contact)' %></span><span class="sr-only"> to <%= p.name %> on WhatsApp (opens in a new tab)</span></a>
+  <% } %>
+</li>

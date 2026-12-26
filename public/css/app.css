@@ -539,3 +539,33 @@ article.message { margin-bottom: 1.5rem; }
 .wall-note label { display: grid; gap: .5rem; cursor: pointer; }
 .wall-note label .wall-body { margin: 0; }
 .message-more { margin-top: 1.5rem; }
+
+/* Birthdays */
+.bday-now { margin-bottom: 3rem; }
+.bday-now h2 { margin: 0 0 1rem; }
+.bday-now h2 ~ h2 { margin-top: 2rem; }
+.bday-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.bday-months { display: flex; flex-wrap: wrap; gap: .25rem; margin: 1rem 0 1.5rem; }
+.bday-months a { padding: .35rem .7rem; border-radius: var(--r-pill); color: var(--muted); text-decoration: none; }
+.bday-months a.on { background: var(--accent); color: var(--on-accent); }
+.bday-grid { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.bday-grid li { min-height: 96px; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: var(--r); font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.bday-grid li.has { background: var(--surface); border-color: var(--line-strong); }
+.bday-grid li.today { border: 2px solid var(--accent); }
+.bday-grid a { display: block; margin-top: .25rem; color: var(--ink); }
+.bday-date { color: var(--muted); }
+.bday-dow { font-size: .7rem; }
+.bday-grid.start-1 li:first-child { grid-column-start: 2; }
+.bday-grid.start-2 li:first-child { grid-column-start: 3; }
+.bday-grid.start-3 li:first-child { grid-column-start: 4; }
+.bday-grid.start-4 li:first-child { grid-column-start: 5; }
+.bday-grid.start-5 li:first-child { grid-column-start: 6; }
+.bday-grid.start-6 li:first-child { grid-column-start: 7; }
+.bday-list { list-style: none; margin: 0; padding: 0; }
+.bday-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.bday-row img, .bday-blank { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--paper-2); flex: none; }
+.bday-who { flex: 1; min-width: 10rem; display: flex; flex-direction: column; }
+.bday-who span { color: var(--muted); font-size: .85rem; }
+.bday-wish svg { width: 18px; height: 18px; flex: none; }
+/* Seven columns do not fit a phone: the list under the calendar carries the month there. */
+@media (max-width: 700px) { .bday-grid { display: none; } }

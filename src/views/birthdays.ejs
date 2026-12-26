@@ -1,0 +1,43 @@
+<%- include('partials/head') %>
+<header class="section-head">
+  <p class="eyebrow">The class</p>
+  <h1>Birthdays</h1>
+  <p class="lead">Every birthday in the batch, with a WhatsApp wish one tap away.</p>
+</header>
+
+<section class="card bday-now" aria-labelledby="today-h">
+  <h2 id="today-h">Today</h2>
+  <% if (todays.length) { %>
+  <ul class="bday-list"><% todays.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months }) %><% }) %></ul>
+  <% } else { %><p class="note">No birthdays today.</p><% } %>
+  <% if (soon.length) { %>
+  <h2>In the next two weeks</h2>
+  <ul class="bday-list"><% soon.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months }) %><% }) %></ul>
+  <% } %>
+</section>
+
+<section aria-labelledby="month-h" id="calendar">
+  <div class="bday-head">
+    <a class="btn ghost" href="/birthdays?month=<%= month === 1 ? 12 : month - 1 %>#calendar">← <%= months[(month + 10) % 12] %></a>
+    <h2 id="month-h"><%= months[month - 1] %> <%= year %></h2>
+    <a class="btn ghost" href="/birthdays?month=<%= month === 12 ? 1 : month + 1 %>#calendar"><%= months[month % 12] %> →</a>
+  </div>
+  <nav class="bday-months" aria-label="Months">
+    <% months.forEach(function (name, i) { %><a href="/birthdays?month=<%= i + 1 %>#calendar" class="<%= i + 1 === month ? 'on' : '' %>"><%= name.slice(0, 3) %></a><% }) %>
+  </nav>
+
+  <ol class="bday-grid start-<%= startsOn %>">
+    <% for (let d = 1; d <= dayCount; d++) { const here = inMonth.filter(function (p) { return p.shownDay === d; }); %>
+    <li class="<%= here.length ? 'has' : '' %><%= d === todayDay ? ' today' : '' %>">
+      <span class="bday-date"><%= d %><span class="bday-dow"> <%= ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(startsOn + d - 1) % 7] %></span></span>
+      <% here.forEach(function (p) { %><a href="/class/<%= p.id %>"><%= p.name %></a><% }) %>
+    </li>
+    <% } %>
+  </ol>
+
+  <% if (inMonth.length) { %>
+  <ul class="bday-list"><% inMonth.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months }) %><% }) %></ul>
+  <% } else { %><p class="note">No birthdays in <%= months[month - 1] %>.</p><% } %>
+  <% if (missing) { %><p class="note"><%= missing %> classmates have no date of birth on record.</p><% } %>
+</section>
+<%- include('partials/foot') %>
