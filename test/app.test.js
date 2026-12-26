@@ -70,7 +70,7 @@ async function login(username, password = 'correct horse battery') {
 before(async () => {
   db = getDb();
   if (process.env.TEST_DATABASE_URL) {
-    for (const t of ['photo_uploads', 'profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
+    for (const t of ['gallery_photos', 'photo_uploads', 'profile_links', 'sessions', 'audit_log', 'users', 'booklet_pages', 'settings', 'members']) await db.schema.dropTableIfExists(t);
   }
   await migrate(db);
   await db('members').insert([
@@ -549,4 +549,90 @@ test('thumbnails: replacing a photo in storage shows the new one without a resta
   assert.equal(first.status, 200);
   assert.equal(second.status, 200);
   assert.notEqual(first.text, second.text, 'the small copy was rebuilt from the new original');
+});
+
+test('the signed-in classmate comes first in the class reel and grid; others keep booklet order', async () => {
+  const mine = (await login('arun.r')).c; // student_01 is first in the booklet already
+  await makeUser('second.s', 'classmate', { member_id: 'student_02' });
+  const c = (await login('second.s')).c;
+  const order = (html, re) => [...html.matchAll(re)].map((x) => x[1]);
+  const grid = /<li class="person"><a href="\/class\/(student_\d+)"/g;
+  assert.deepEqual(order((await c.get('/class?view=grid')).text, grid).slice(0, 2), ['student_02', 'student_01']);
+  assert.deepEqual(order((await mine.get('/class?view=grid')).text, grid).slice(0, 2), ['student_01', 'student_02']);
+  for (const url of ['/', '/class']) {
+    const reel = (await c.get(url)).text.split('reel-stage')[1];
+    assert.equal(reel.match(/href="\/class\/(student_\d+)"/)[1], 'student_02', url);
+  }
+  assert.match((await c.get('/class')).text, /you first, then in the order/);
+});
+
+test('gallery: upload, approval, filters, and who may see or remove a photo', async () => {
+  const sharp = require('sharp');
+  const picture = await sharp({ create: { width: 2400, height: 1800, channels: 3, background: '#336699' } }).jpeg().toBuffer();
+  await makeUser('snapper', 'classmate');
+  await makeUser('onlooker', 'classmate');
+  await makeUser('gal.guest', 'guest');
+  const owner = (await login('snapper')).c;
+  const other = (await login('onlooker')).c;
+  const guest = (await login('gal.guest')).c;
+  await makeUser('gal.admin', 'admin');
+  const admin = (await login('gal.admin')).c;
+  const token = await owner.csrf('/gallery');
+  const send = '/gallery/photos?year=y4&category=families&caption=%3Cb%3Ehello%3C%2Fb%3E';
+  assert.equal((await owner.upload('/gallery/photos?year=1999&category=sports', picture, token)).status, 422);
+  assert.equal((await owner.upload('/gallery/photos?year=y1&category=__proto__', picture, token)).status, 422);
+  assert.equal((await owner.upload(send, Buffer.from('not a picture'), token)).status, 422);
+  assert.equal((await owner.upload(send, picture, token)).json.approved, false);
+  const row = await db('gallery_photos').first();
+  const media = '/media/' + row.key;
+  const thumb = '/thumb/' + row.key + '?w=320';
+
+  // Waiting: only the uploader and admins, however the address is spelled.
+  assert.equal((await owner.get(media)).status, 200);
+  assert.equal((await admin.get(thumb)).status, 200);
+  for (const url of [media, thumb, media.replace('gallery/', 'Gallery/'), media.replace('gallery/', 'gallery./')]) {
+    assert.notEqual((await other.get(url)).status, 200, url);
+  }
+  assert.ok(!(await other.get('/gallery')).text.includes(row.key));
+  assert.match((await owner.get('/gallery')).text, /Waiting for approval/);
+  assert.equal((await other.get('/admin/gallery')).status, 403);
+
+  const adminToken = await admin.csrf('/admin/gallery');
+  await admin.post('/admin/gallery', { _csrf: adminToken, action: 'approve', id: String(row.id) });
+  const listed = (await other.get('/gallery?year=y4&category=families')).text;
+  assert.ok(listed.includes(row.key));
+  assert.ok(!listed.includes('<b>hello</b>'), 'captions are escaped');
+  assert.ok(!(await other.get('/gallery?year=y1')).text.includes(row.key));
+  assert.equal((await other.get(media)).status, 200);
+  const stored = await sharp(path.join(tmp, 'media', row.key)).metadata();
+  assert.equal(stored.width, 1600);
+
+  // The shared guest account never sees family photos, and cannot add any.
+  assert.ok(!(await guest.get('/gallery')).text.includes(row.key));
+  assert.equal((await guest.get(media)).status, 404);
+  assert.equal((await guest.get(thumb)).status, 404);
+  const guestToken = (await guest.get('/gallery')).text.match(/name="_csrf" value="([^"]+)"/)[1];
+  assert.equal((await guest.upload(send, picture, guestToken)).status, 403);
+
+  const otherToken = await other.csrf('/gallery');
+  assert.equal((await other.post(`/gallery/photos/${row.id}/delete`, { _csrf: otherToken })).status, 403);
+  await owner.post(`/gallery/photos/${row.id}/delete`, { _csrf: token });
+  assert.equal(await db('gallery_photos').where({ id: row.id }).first(), undefined);
+  assert.ok(!fs.existsSync(path.join(tmp, 'media', row.key)), 'the file is removed too');
+});
+
+test('chapter 2: everyone reads the Chairman’s message, only an admin can write it', async () => {
+  const reader = (await login('arun.r')).c;
+  assert.match((await reader.get('/chairman')).text, /still to come/);
+  assert.doesNotMatch((await reader.get('/chairman')).text, /<textarea/);
+  const token = await reader.csrf('/class/student_01');
+  assert.equal((await reader.post('/chairman', { _csrf: token, message: 'not mine to write' })).status, 403);
+  await makeUser('msg.admin', 'admin');
+  const admin = (await login('msg.admin')).c;
+  const adminToken = await admin.csrf('/chairman');
+  for (const message of ['first draft', 'Dear <b>students</b>\r\n\r\nவாழ்த்துகள்']) await admin.post('/chairman', { _csrf: adminToken, message });
+  const page = (await reader.get('/chairman')).text;
+  assert.match(page, /Dear &lt;b&gt;students&lt;\/b&gt;<\/p><p>வாழ்த்துகள்/);
+  assert.doesNotMatch(page, /first draft/);
+  assert.match((await reader.get('/')).text, /href="\/chairman"/);
 });

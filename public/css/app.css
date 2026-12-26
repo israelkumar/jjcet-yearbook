@@ -485,3 +485,32 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .photo-choice .choice.on { border-color: var(--accent, #d9a441); }
 .photo-choice img { width: 96px; height: auto; border-radius: 6px; }
 .photo-choice .linkish { font-size: .8rem; }
+
+/* chapter 10: gallery */
+.gal-upload { margin-bottom: 3rem; }
+.gal-batch { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin: 1rem 0; }
+input#gal-files:focus-visible + * , .gal-upload p:focus-within label.btn { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gal-picked { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.gal-picked li { border: 1px solid var(--line); border-radius: var(--r); padding: .75rem; }
+.gal-picked canvas { width: 100%; height: 180px; object-fit: contain; margin-bottom: .75rem; }
+.gal-picked .form { gap: .6rem; }
+.gal-filter { display: flex; margin-bottom: .75rem; }
+.gal-grid { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); align-content: start; }
+.gal-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r); background: var(--surface); }
+.gal-grid .note { font-size: .85rem; margin: .35rem 0 0; overflow-wrap: anywhere; }
+.gal-viewer { width: min(1000px, 96vw); max-height: 94vh; padding: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.gal-viewer::backdrop { background: rgba(0, 0, 0, .85); }
+.gal-viewer > img { width: 100%; max-height: 66vh; object-fit: contain; touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
+.gal-viewer form { margin: 0; }
+.gal-upload [data-send][hidden] { display: none; }
+@media (max-width: 440px) { .topbar .nav a { padding: 0 .25rem; font-size: .8rem; } }
+
+/* chapter 02: message */
+.message { display: grid; gap: 2rem; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); align-items: start; }
+.message figure { margin: 0; }
+.message figure .still { aspect-ratio: 4 / 5; height: auto; }
+.message figcaption b { display: block; margin-top: .75rem; font-family: var(--serif); }
+.message figcaption span { color: var(--accent); }
+.message p { max-width: 68ch; white-space: pre-line; overflow-wrap: anywhere; }
+.message-edit { margin-top: 2rem; }
+@media (max-width: 640px) { .message { grid-template-columns: 1fr; } .message figure { max-width: 220px; } }

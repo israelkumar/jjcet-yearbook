@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Gallery photos to approve</h1></header>
+<% if (flash) { %><p class="flash"><%= flash %></p><% } %>
+<% if (!rows.length) { %><p>Nothing is waiting.</p><% } else { %>
+<p class="note"><%= total %> waiting<%= total > rows.length ? ', showing the oldest ' + rows.length : '' %>. Tick the ones to act on.</p>
+<form method="post" action="/admin/gallery">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <p><button type="button" class="btn ghost" data-select-all>Select all</button></p>
+  <ul class="gal-grid">
+    <% rows.forEach(function (p) { %>
+    <li>
+      <label>
+        <img src="/thumb/<%= p.key %>?w=320" alt="<%= p.caption || labels[p.category] %>" loading="lazy">
+        <span><input type="checkbox" name="id" value="<%= p.id %>"> <%= years[p.year].split(' · ')[0] %> · <%= labels[p.category] %></span>
+      </label>
+      <p class="note"><%= [p.caption, p.place].filter(Boolean).join(' · ') %> (<%= p.uploaded_by %>) <a href="/media/<%= p.key %>">Full size</a></p>
+    </li>
+    <% }) %>
+  </ul>
+  <div class="form gal-batch">
+    <label>Reason if rejecting (they will see this)<input name="note" maxlength="200"></label>
+  </div>
+  <p class="actions">
+    <button class="btn" name="action" value="approve">Approve selected</button>
+    <button class="btn ghost" name="action" value="reject">Reject selected</button>
+  </p>
+</form>
+<% } %>
+<p><a class="btn ghost" href="/admin">Back to admin</a></p>
+<%- include('../partials/foot') %>

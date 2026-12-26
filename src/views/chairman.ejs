@@ -1,0 +1,32 @@
+<%- include('partials/head') %>
+<header class="section-head">
+  <p class="eyebrow">Chapter 02</p>
+  <h1>Message from our Chairman</h1>
+</header>
+<% if (saved) { %><p class="flash">Saved.</p><% } %>
+<article class="card message">
+  <% if (chairman) { %>
+  <figure>
+    <%- include('partials/still', { src: chairman.thumbUrl ? chairman.thumbUrl + '?w=320' : chairman.photoUrl, alt: chairman.name }) %>
+    <figcaption><b><%= chairman.name %></b><span>Chairman</span></figcaption>
+  </figure>
+  <% } %>
+  <div>
+    <% if (message) { %>
+      <% message.split(/\n\s*\n/).forEach(function (para) { %><p><%= para.trim() %></p><% }) %>
+    <% } else { %>
+      <p class="lead">The Chairman’s message is still to come.</p>
+    <% } %>
+    <% if (bookletPage) { %><p><a href="/booklet#page-<%= bookletPage %>">See this page of the 1998 booklet</a></p><% } %>
+  </div>
+</article>
+<% if (user.role === 'admin') { %>
+<form method="post" action="/chairman" class="form card message-edit">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label>The message, exactly as the Chairman gave it (Tamil or English; leave a blank line between paragraphs)
+    <textarea name="message" rows="12" maxlength="6000"><%= message %></textarea>
+  </label>
+  <p><button class="btn">Save message</button></p>
+</form>
+<% } %>
+<%- include('partials/foot') %>

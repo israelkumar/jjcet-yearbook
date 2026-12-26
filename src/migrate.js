@@ -137,6 +137,27 @@ async function createTables(db) {
     });
   }
 
+  // Chapter 10 photos. pending: waits for an admin; approved: in the gallery; rejected: only its uploader sees why.
+  if (!(await has('gallery_photos'))) {
+    await db.schema.createTable('gallery_photos', (t) => {
+      t.increments('id').primary();
+      t.string('key', 200).notNullable().unique();
+      t.string('year', 10).notNullable();
+      t.string('category', 20).notNullable();
+      t.string('caption', 200);
+      t.string('place', 80);
+      t.integer('uploader_id').notNullable();
+      t.string('uploaded_by', 120);
+      t.string('status', 20).notNullable().defaultTo('pending');
+      t.string('note', 200);
+      t.string('reviewed_by', 60);
+      t.timestamp('reviewed_at');
+      t.timestamps(true, true);
+      t.index(['status', 'year', 'category']);
+      t.index(['uploader_id']);
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();
@@ -157,7 +178,7 @@ async function createTables(db) {
 // database owner, which bypasses RLS, so it is unaffected.
 async function lockDownPostgres(db) {
   if (db.client.config.client !== 'pg') return;
-  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads']) {
+  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads', 'gallery_photos']) {
     await db.raw('alter table ?? enable row level security', [t]);
   }
 }

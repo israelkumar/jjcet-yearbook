@@ -9,7 +9,8 @@ const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
 const mimeFor = (key) => MIME[path.extname(key).toLowerCase()] || 'application/octet-stream';
 
 function validKey(key) {
-  return typeof key === 'string' && /^[a-z0-9][a-z0-9/_.-]{0,199}$/i.test(key) && !key.includes('..');
+  return typeof key === 'string' && /^[a-z0-9][a-z0-9/_.-]{0,199}$/i.test(key) && !key.includes('..')
+    && !/\.(\/|$)|\/\//.test(key);
 }
 
 function localDriver() {
@@ -22,6 +23,7 @@ function localDriver() {
       await fs.promises.writeFile(full(key), buffer);
     },
     async exists(key) { return fs.existsSync(full(key)); },
+    async remove(key) { await fs.promises.rm(full(key), { force: true }); },
     // The whole file as a Buffer, or null when it is missing.
     async read(key) {
       try { return await fs.promises.readFile(full(key)); } catch { return null; }
@@ -43,7 +45,7 @@ function localDriver() {
 }
 
 function s3Driver() {
-  const { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
+  const { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
   const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
   const { endpoint, region, accessKeyId, secretAccessKey, bucket } = config.storage.s3;
   if (!endpoint || !accessKeyId || !secretAccessKey || !bucket) {
@@ -57,6 +59,9 @@ function s3Driver() {
     name: 's3',
     async put(key, buffer) {
       await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: buffer, ContentType: mimeFor(key) }));
+    },
+    async remove(key) {
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
     },
     async exists(key) {
       try { await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); return true; } catch { return false; }

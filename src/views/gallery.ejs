@@ -1,0 +1,87 @@
+<%- include('partials/head') %>
+<header class="section-head">
+  <p class="eyebrow">Chapter 10</p>
+  <h1>Gallery: then and now</h1>
+  <p class="lead">Old prints and new photographs from everyone, by year and by occasion.</p>
+</header>
+
+<% if (canUpload) { %>
+<section class="card gal-upload" data-gallery-upload data-csrf="<%= csrfToken %>" data-batch="<%= batch %>" aria-labelledby="add-h">
+  <h2 id="add-h">Add photos</h2>
+  <p class="note">Up to <%= batch %> at a time. Choose the year and category for all of them, then change any one that differs. <% if (user.role !== 'admin') { %>An admin approves them before others can see them.<% } %></p>
+  <div class="form gal-batch">
+    <label>Year
+      <select data-batch-year><option value="">Choose a year</option><% Object.entries(years).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select>
+    </label>
+    <label>Category
+      <select data-batch-category><option value="">Choose a category</option><% categories.forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select>
+    </label>
+  </div>
+  <p><label class="btn ghost" for="gal-files">Choose photos</label>
+    <input class="sr-only" id="gal-files" type="file" accept="image/jpeg,image/png,image/webp" multiple></p>
+  <ul class="gal-picked" data-picked></ul>
+  <p class="note" data-status role="status"></p>
+  <p><button type="button" class="btn" data-send hidden>Add to the gallery</button></p>
+  <noscript><p class="error">Adding photos needs JavaScript.</p></noscript>
+</section>
+<% } %>
+
+<% if (waiting.length) { %>
+<h2 class="minor">Your photos not yet showing</h2>
+<ul class="gal-grid">
+  <% waiting.forEach(function (p) { %>
+  <li>
+    <img src="/thumb/<%= p.key %>?w=320" alt="<%= p.caption || labels[p.category] %>" loading="lazy">
+    <p class="note"><%= p.status === 'pending' ? 'Waiting for approval' : 'Not used: ' + p.note %></p>
+    <form method="post" action="/gallery/photos/<%= p.id %>/delete" data-confirm="Remove this photo?">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Remove</button>
+    </form>
+  </li>
+  <% }) %>
+</ul>
+<% } %>
+
+<nav class="view-toggle gal-filter" aria-label="Year">
+  <a href="<%= link({ year: null }) %>" class="<%= year ? '' : 'on' %>">All years</a>
+  <% Object.entries(years).forEach(function (e) { %><a href="<%= link({ year: e[0] }) %>" class="<%= year === e[0] ? 'on' : '' %>"><%= e[1].split(' · ')[0] %></a><% }) %>
+</nav>
+<nav class="view-toggle gal-filter" aria-label="Category">
+  <a href="<%= link({ category: null }) %>" class="<%= category ? '' : 'on' %>">Everything</a>
+  <% categories.forEach(function (e) { %><a href="<%= link({ category: e[0] }) %>" class="<%= category === e[0] ? 'on' : '' %>"><%= e[1] %></a><% }) %>
+</nav>
+
+<p class="note"><%= total %> photo<%= total === 1 ? '' : 's' %></p>
+<% if (!photos.length) { %><p>No photos here yet.<% if (canUpload) { %> Be the first to add one.<% } %></p><% } %>
+<ul class="gal-grid" data-viewer-list>
+  <% photos.forEach(function (p) {
+       const about = [years[p.year].split(' · ')[0], labels[p.category], p.place].filter(Boolean).join(' · ');
+       const mine = user.role === 'admin' || (canUpload && p.uploader_id === user.id); %>
+  <li>
+    <a href="/media/<%= p.key %>" data-caption="<%= p.caption || '' %>" data-about="<%= about %>" data-by="<%= p.uploaded_by %>"<% if (mine) { %> data-delete="/gallery/photos/<%= p.id %>/delete"<% } %>>
+      <img src="/thumb/<%= p.key %>?w=320" alt="<%= p.caption || about %>" loading="lazy">
+    </a>
+  </li>
+  <% }) %>
+</ul>
+<% if (pages > 1) { %>
+<p class="actions">
+  <% if (page > 1) { %><a class="btn ghost" href="<%= link({ page: page - 1 }) %>">Newer</a><% } %>
+  <span class="note">Page <%= page %> of <%= pages %></span>
+  <% if (page < pages) { %><a class="btn ghost" href="<%= link({ page: page + 1 }) %>">Older</a><% } %>
+</p>
+<% } %>
+
+<dialog class="gal-viewer" data-viewer aria-label="Photo">
+  <img data-v-img alt="">
+  <p data-v-caption></p>
+  <p class="note"><span data-v-about></span> · added by <span data-v-by></span></p>
+  <div class="actions">
+    <button type="button" class="btn ghost" data-v-prev>Previous</button>
+    <button type="button" class="btn ghost" data-v-next>Next</button>
+    <button type="button" class="btn" data-v-close>Close</button>
+    <form method="post" data-v-delete data-confirm="Remove this photo from the gallery?" hidden>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Remove photo</button>
+    </form>
+  </div>
+</dialog>
+<%- include('partials/foot') %>

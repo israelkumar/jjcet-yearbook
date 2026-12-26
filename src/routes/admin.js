@@ -9,6 +9,7 @@ const { parseCsv } = require('../csv');
 const { normalizePhone } = require('../phone');
 const memberCache = require('../membercache');
 const { getStorage } = require('../storage');
+const gallery = require('../gallery');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -23,9 +24,10 @@ module.exports = function adminRoutes(db) {
     const [pending] = await db('users').where({ must_change_password: true }).count({ n: '*' });
     const [links] = await db('profile_links').where({ status: 'pending' }).count({ n: '*' });
     const [photos] = await db('photo_uploads').where({ status: 'pending' }).count({ n: '*' });
+    const [shots] = await db('gallery_photos').where({ status: 'pending' }).count({ n: '*' });
     const recent = await db('audit_log').orderBy('id', 'desc').limit(8);
     res.render('admin/index', {
-      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n, photos: photos.n }, recent,
+      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n, photos: photos.n, gallery: Number(shots.n) }, recent,
     });
   });
 
@@ -233,6 +235,26 @@ module.exports = function adminRoutes(db) {
       return res.redirect('/admin/photos?flash=' + encodeURIComponent('Rejected. They will see the reason on their page.'));
     }
     res.redirect('/admin/photos');
+  });
+
+  // ---- Gallery photos waiting for approval ----
+  r.get('/gallery', async (req, res) => {
+    const waiting = () => db('gallery_photos').where({ status: 'pending' });
+    const [{ n }] = await waiting().count({ n: '*' });
+    const rows = await waiting().orderBy('id').limit(60);
+    res.render('admin/gallery', { title: 'Gallery photos', rows, total: Number(n), years: gallery.YEARS, labels: gallery.CATEGORIES, flash: req.query.flash || null });
+  });
+
+  r.post('/gallery', async (req, res) => {
+    const done = (msg) => res.redirect('/admin/gallery?flash=' + encodeURIComponent(msg));
+    const ids = [].concat(req.body.id || []).map(Number).filter(Number.isInteger);
+    const status = { approve: 'approved', reject: 'rejected' }[req.body.action];
+    if (!ids.length || !status) return done('Tick at least one photo.');
+    const note = status === 'rejected' ? String(req.body.note || '').trim().slice(0, 200) || 'Not suitable for the yearbook.' : null;
+    const count = await db('gallery_photos').whereIn('id', ids).where({ status: 'pending' })
+      .update({ status, note, reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
+    await audit(db, req, 'gallery_' + status, null, { ids });
+    done(`${count} photo${count === 1 ? '' : 's'} ${status}.`);
   });
 
   // ---- Audit log ----
