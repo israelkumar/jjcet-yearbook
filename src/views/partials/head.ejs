@@ -12,6 +12,8 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/app.css?v=<%= v %>">
   <script src="/static/js/reel.js?v=<%= v %>" defer></script>
+<% if (path.startsWith('/class/')) { %>  <script src="/static/js/photo.js?v=<%= v %>" defer></script>
+<% } %>
 <% if (path === '/') { %>  <script src="/static/js/globe.js?v=<%= v %>" defer></script>
 <% } %>
 <% if (path === '/login') { %>  <script src="/static/js/lock-boot.js?v=<%= v %>"></script>

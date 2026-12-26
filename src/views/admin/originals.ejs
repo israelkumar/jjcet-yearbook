@@ -1,0 +1,11 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Original photos</h1></header>
+<p>Choose all 46 files from the <code>JJCET_1994-98_extracted_photos</code> folder. Each file is matched by its name: <code>page_02</code> holds the two leaders, and <code>page_06</code> onward holds classmates 1 to 44 in order, top to bottom.</p>
+<p class="note"><%= have %> profiles already use an original photo from this folder.</p>
+<section class="card" data-originals data-csrf="<%= csrfToken %>">
+  <label class="btn ghost">Choose the photos<input type="file" accept="image/jpeg" multiple hidden></label>
+  <p data-originals-status class="note" role="status"></p>
+</section>
+<p><a class="btn ghost" href="/admin">Back to admin</a></p>
+<script src="/static/js/originals.js?v=<%= typeof assetV !== 'undefined' ? assetV : '0' %>" defer></script>
+<%- include('../partials/foot') %>

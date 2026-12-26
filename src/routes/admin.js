@@ -8,6 +8,7 @@ const { STATUSES, PLATFORMS, platformFor } = require('../links');
 const { parseCsv } = require('../csv');
 const { normalizePhone } = require('../phone');
 const memberCache = require('../membercache');
+const { getStorage } = require('../storage');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -21,9 +22,10 @@ module.exports = function adminRoutes(db) {
     const [members] = await db('members').count({ n: '*' });
     const [pending] = await db('users').where({ must_change_password: true }).count({ n: '*' });
     const [links] = await db('profile_links').where({ status: 'pending' }).count({ n: '*' });
+    const [photos] = await db('photo_uploads').where({ status: 'pending' }).count({ n: '*' });
     const recent = await db('audit_log').orderBy('id', 'desc').limit(8);
     res.render('admin/index', {
-      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n }, recent,
+      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n, photos: photos.n }, recent,
     });
   });
 
@@ -182,6 +184,55 @@ module.exports = function adminRoutes(db) {
     memberCache.clear();
     await audit(db, req, 'phones_imported', null, { saved, skipped });
     res.redirect('/admin/phones?flash=' + encodeURIComponent('Saved ' + saved + ' numbers, skipped ' + skipped + '.'));
+  });
+
+  // ---- Load the original 1998 pictures (the extracted_photos folder) ----
+  r.get('/originals', async (req, res) => {
+    const [{ n }] = await db('members').where('photo_key', 'like', 'originals/%').count({ n: '*' });
+    res.render('admin/originals', { title: 'Original photos', have: Number(n) });
+  });
+
+  r.post('/originals/:id', express.raw({ type: 'image/jpeg', limit: 5 * 1024 * 1024 }), async (req, res) => {
+    const m = await db('members').where({ id: req.params.id }).first();
+    if (!m || !/^(student|leader)_\d+$/.test(m.id)) return res.status(404).json({ ok: false, message: 'No such profile' });
+    let jpeg;
+    try { jpeg = await require('sharp')(req.body).rotate().jpeg({ quality: 92 }).toBuffer(); } catch { return res.status(422).json({ ok: false, message: 'Not a readable picture' }); }
+    const key = 'originals/' + m.id + '.jpg';
+    await getStorage().put(key, jpeg);
+    await db('members').where({ id: m.id }).update({ photo_key: key, updated_at: new Date() });
+    memberCache.clear();
+    res.json({ ok: true });
+  });
+
+  // ---- Uploaded photos waiting for approval ----
+  r.get('/photos', async (req, res) => {
+    const rows = await db('photo_uploads as p').join('members as m', 'm.id', 'p.member_id')
+      .where('p.status', 'pending').orderBy('p.id')
+      .select('p.*', 'm.name as member_name', 'm.photo_key as current_key');
+    res.render('admin/photos', { title: 'Photos to approve', rows, flash: req.query.flash || null });
+  });
+
+  r.post('/photos/:id', async (req, res) => {
+    const up = await db('photo_uploads').where({ id: req.params.id, status: 'pending' }).first();
+    if (!up) return res.redirect('/admin/photos?flash=' + encodeURIComponent('That photo was already handled.'));
+    if (req.body.action === 'approve') {
+      const buf = await getStorage().read(up.key);
+      if (!buf) return res.redirect('/admin/photos?flash=' + encodeURIComponent('The uploaded file is missing. Ask for a new one.'));
+      const key = up.key.replace('uploads-pending/', 'portraits-user/');
+      await getStorage().put(key, buf);
+      await db('members').where({ id: up.member_id }).update({ photo_key: key, photo_ai_key: null, photo_style: 'original', updated_at: new Date() });
+      await db('photo_uploads').where({ id: up.id }).update({ key, status: 'approved', reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
+      memberCache.clear();
+      await audit(db, req, 'photo_approved', up.member_id);
+      return res.redirect('/admin/photos?flash=' + encodeURIComponent('Approved. It is now their profile photo.'));
+    }
+    if (req.body.action === 'reject') {
+      const note = String(req.body.note || '').trim().slice(0, 200) || 'Not suitable. Please upload a clear head-and-shoulders photo from your college days.';
+      await db('photo_uploads').where({ id: up.id }).update({ status: 'rejected', note, reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
+      await audit(db, req, 'photo_rejected', up.member_id);
+      return res.redirect('/admin/photos?flash=' + encodeURIComponent('Rejected. They will see the reason on their page.'));
+    }
+    res.redirect('/admin/photos');
   });
 
   // ---- Audit log ----

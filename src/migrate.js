@@ -107,6 +107,36 @@ async function createTables(db) {
     });
   }
 
+  // photo_key is the original picture. The AI-retouched one (portraits-hd/) is kept as an option the person can pick.
+  if (!(await db.schema.hasColumn('members', 'photo_ai_key'))) {
+    await db.schema.alterTable('members', (t) => {
+      t.string('photo_ai_key', 200);
+      t.string('photo_style', 10).notNullable().defaultTo('original'); // original | ai
+    });
+    const rows = await db('members').where('photo_key', 'like', 'portraits-hd/%').select('id', 'photo_key');
+    for (const r of rows) {
+      await db('members').where({ id: r.id }).update({ photo_ai_key: r.photo_key, photo_key: 'portraits/' + r.photo_key.split('/').pop() });
+    }
+  }
+
+  // Photos classmates upload. pending: waits for an admin; approved: became the profile photo; rejected: not used.
+  if (!(await has('photo_uploads'))) {
+    await db.schema.createTable('photo_uploads', (t) => {
+      t.increments('id').primary();
+      t.string('member_id', 40).notNullable().references('members.id').onDelete('CASCADE');
+      t.string('key', 200).notNullable();
+      t.string('previous_key', 200);
+      t.string('status', 20).notNullable().defaultTo('pending');
+      t.string('checks', 80);
+      t.string('uploaded_by', 60);
+      t.string('reviewed_by', 60);
+      t.timestamp('reviewed_at');
+      t.string('note', 200);
+      t.timestamps(true, true);
+      t.index(['member_id', 'status']);
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();
@@ -127,7 +157,7 @@ async function createTables(db) {
 // database owner, which bypasses RLS, so it is unaffected.
 async function lockDownPostgres(db) {
   if (db.client.config.client !== 'pg') return;
-  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links']) {
+  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads']) {
     await db.raw('alter table ?? enable row level security', [t]);
   }
 }

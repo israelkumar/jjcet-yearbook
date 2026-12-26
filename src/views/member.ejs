@@ -6,7 +6,31 @@
 </nav>
 <% if (welcome) { %><p class="note welcome" role="status">Welcome. This is your page. Add your Facebook, Instagram, X or LinkedIn link below, and check that your details look right.</p><% } %>
 <article class="profile">
-  <div class="profile-photo"><%- include('partials/still', { src: m.photoUrl, alt: m.name + ' in 1998', eager: true, color: true }) %></div>
+  <div class="profile-photo"><%- include('partials/still', { src: m.photoUrl, alt: m.name + ' in 1998', eager: true, color: true }) %>
+  <% if (canManage && photo && photo.choice) { %>
+  <section class="photo-choice" aria-label="Which picture to show">
+    <p class="note">Which picture should classmates see?</p>
+    <div class="choice-row">
+      <% [['original', 'Original', photo.choice.originalThumb], ['ai', 'AI-enhanced', photo.choice.aiThumb]].forEach(function (o) { %>
+      <form method="post" action="/class/<%= m.id %>/photo-style" class="choice <%= photo.choice.style === o[0] ? 'on' : '' %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="style" value="<%= o[0] %>">
+        <img src="<%= o[2] %>" alt="<%= o[1] %> picture" width="96" loading="lazy">
+        <button class="linkish" <%= photo.choice.style === o[0] ? 'disabled' : '' %>><%= photo.choice.style === o[0] ? o[1] + ' (showing)' : 'Use ' + o[1].toLowerCase() %></button>
+      </form>
+      <% }) %>
+    </div>
+  </section>
+  <% } %>
+  <% if (canManage && photo) { %>
+  <section class="photo-upload" id="photo" data-photo-upload data-action="/class/<%= m.id %>/photo" data-csrf="<%= csrfToken %>" aria-label="Profile photo">
+          <p class="note">Passport-style, college days, only you, upright. An admin approves it first.</p>
+    <% if (photo.pending) { %><p class="note ok" role="status">Your new photo is waiting for approval.</p><% } %>
+    <% if (photo.rejected && photo.rejected.note && !photo.pending) { %><p class="note bad" role="status">Last photo not used: <%= photo.rejected.note %></p><% } %>
+    <label class="btn ghost small"><%= photo.mine ? 'Change photo' : 'Add your photo' %><input type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <p data-photo-status class="note" role="status"></p>
+  </section>
+  <% } %>
+  </div>
   <div>
     <p class="eyebrow">No. <%= String(m.cardNo).padStart(2, '0') %> · Class of 1998</p>
     <h1><%= m.name %></h1>
