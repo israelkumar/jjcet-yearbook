@@ -839,3 +839,34 @@ test('gallery years: every year from 1998 to now, in order, and old "after" phot
   assert.match(after, /year=c2005"/);
   await db('gallery_photos').whereIn('key', ['gallery/old.jpg', 'gallery/new.jpg']).del();
 });
+
+test('current photo: approval first, hidden from the passcode guest, removable', async () => {
+  const sharp = require('sharp');
+  const picture = await sharp({ create: { width: 900, height: 600, channels: 3, background: '#446688' } }).jpeg().toBuffer();
+  await makeUser('now.admin', 'admin');
+  await makeUser('now.owner', 'classmate', { member_id: 'student_02' });
+  await makeUser('now.other', 'classmate');
+  await makeUser('now.guest', 'guest');
+  const [admin, owner, other, guest] = await Promise.all(['now.admin', 'now.owner', 'now.other', 'now.guest'].map(async (u) => (await login(u)).c));
+  const url = '/class/student_02/now-photo';
+  const token = await owner.csrf('/class/student_02');
+  assert.equal((await other.upload(url, picture, await other.csrf('/class/student_02'))).status, 403);
+  assert.equal((await owner.upload(url, Buffer.from('nope'), token)).status, 422);
+  assert.equal((await owner.upload(url, picture, token)).status, 200);
+  const up = await db('photo_uploads').where({ member_id: 'student_02', kind: 'now', status: 'pending' }).first();
+  assert.equal((await other.get('/media/' + up.key)).status, 404);
+  assert.doesNotMatch((await other.get('/class/student_02')).text, /how I look now/);
+  assert.match((await owner.get('/class/student_02')).text, /waiting for approval/);
+  assert.match((await admin.get('/admin/photos')).text, /Current photo/);
+  await admin.post('/admin/photos/' + up.id, { _csrf: await admin.csrf('/admin/photos'), action: 'approve' });
+  const key = (await db('members').where({ id: 'student_02' }).first()).now_photo_key;
+  assert.match(key, /^portraits-now\//);
+  assert.match((await other.get('/class/student_02')).text, /Click here to see how I look now/);
+  assert.equal((await other.get('/media/' + key)).status, 200);
+  assert.doesNotMatch((await guest.get('/class/student_02')).text, /how I look now/);
+  assert.equal((await guest.get('/media/' + key)).status, 404);
+  assert.equal((await guest.get('/thumb/' + key)).status, 404);
+  await owner.post(url + '/delete', { _csrf: token });
+  assert.equal((await db('members').where({ id: 'student_02' }).first()).now_photo_key, null);
+  assert.equal((await other.get('/media/' + key)).status, 404);
+});

@@ -137,6 +137,13 @@ async function createTables(db) {
     });
   }
 
+  // 'portrait' is the 1998-style profile picture; 'now' is the "how I look now" photo.
+  if (!(await db.schema.hasColumn('photo_uploads', 'kind'))) {
+    await db.schema.alterTable('photo_uploads', (t) => {
+      t.string('kind', 20).notNullable().defaultTo('portrait');
+    });
+  }
+
   // Chapter 10 photos. pending: waits for an admin; approved: in the gallery; rejected: only its uploader sees why.
   if (!(await has('gallery_photos'))) {
     await db.schema.createTable('gallery_photos', (t) => {

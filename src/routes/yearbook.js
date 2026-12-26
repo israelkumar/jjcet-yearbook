@@ -141,6 +141,7 @@ module.exports = function yearbookRoutes(db) {
       links: await linksFor(db, row.id, req.user),
       canManage: canManage(req.user, row.id),
       photo: await photoState(row, req.user),
+      nowPhoto: row.category === 'student' && !config.inMemoriam.includes(row.id) ? await nowPhotoState(row, req.user) : null,
       phoneParts: canManage(req.user, row.id) ? splitPhone(row.phone) : null,
       countryCodes: CODES,
       phoneMsg: ['saved', 'bad'].includes(req.query.phone) ? req.query.phone : null,
@@ -172,7 +173,7 @@ module.exports = function yearbookRoutes(db) {
   // What the person (or an admin) should see about an uploaded photo.
   async function photoState(row, viewer) {
     if (!canManage(viewer, row.id)) return null;
-    const last = await db('photo_uploads').where({ member_id: row.id }).orderBy('id', 'desc').first();
+    const last = await db('photo_uploads').where({ member_id: row.id, kind: 'portrait' }).orderBy('id', 'desc').first();
     return {
       pending: last && last.status === 'pending' ? last : null,
       rejected: last && last.status === 'rejected' ? last : null,
@@ -180,6 +181,65 @@ module.exports = function yearbookRoutes(db) {
       choice: presentMember(row, viewer).photoChoice,
     };
   }
+
+  async function nowPhotoState(row, viewer) {
+    if (!canManage(viewer, row.id)) return null;
+    const last = await db('photo_uploads').where({ member_id: row.id, kind: 'now' }).orderBy('id', 'desc').first();
+    return {
+      pending: last && last.status === 'pending' ? last : null,
+      rejected: last && last.status === 'rejected' ? last : null,
+      has: Boolean(row.now_photo_key),
+    };
+  }
+
+  // "How I look now": any clear recent photo, so no face or shape rules; an admin approves it.
+  r.post('/class/:id/now-photo', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: gallery.MAX_BYTES }), async (req, res) => {
+    const no = (status, message) => res.status(status).json({ ok: false, message });
+    const row = await db('members').where({ id: req.params.id, category: 'student' }).first();
+    if (!row || config.inMemoriam.includes(row.id)) return no(404, 'No classmate with that link.');
+    if (!canManage(req.user, row.id)) return no(403, 'You can only change your own photo.');
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const [{ n }] = await db('photo_uploads').where({ member_id: row.id, kind: 'now' }).where('created_at', '>', since).count({ n: '*' });
+    const isAdmin = req.user.role === 'admin';
+    if (!isAdmin && Number(n) >= 8) return no(429, 'Too many tries today. Please try again tomorrow.');
+    const out = await gallery.clean(Buffer.isBuffer(req.body) ? req.body : null);
+    if (!out.ok) return no(out.status, out.message);
+    const name = `${row.id}-now-${Date.now().toString(36)}.jpg`;
+    const key = isAdmin ? `portraits-now/${name}` : `uploads-pending/${name}`;
+    await getStorage().put(key, out.jpeg);
+    await dropWaiting(row.id);
+    await db('photo_uploads').insert({
+      member_id: row.id, kind: 'now', key, previous_key: row.now_photo_key, checks: 'current photo', uploaded_by: req.user.username,
+      status: isAdmin ? 'approved' : 'pending', reviewed_by: isAdmin ? req.user.username : null, reviewed_at: isAdmin ? new Date() : null,
+    });
+    if (isAdmin) {
+      await db('members').where({ id: row.id }).update({ now_photo_key: key, updated_at: new Date() });
+      if (row.now_photo_key) await getStorage().remove(row.now_photo_key);
+      memberCache.clear();
+    }
+    await audit(db, req, isAdmin ? 'now_photo_set' : 'now_photo_uploaded', row.id);
+    res.json({ ok: true, approved: isAdmin, message: isAdmin ? 'Current photo added.' : 'Thank you. Your photo is waiting for an admin to approve it.' });
+  });
+
+  // A newer upload (or removal) replaces whatever is still waiting; the file goes too.
+  async function dropWaiting(memberId) {
+    const waiting = await db('photo_uploads').where({ member_id: memberId, kind: 'now', status: 'pending' });
+    for (const up of waiting) await getStorage().remove(up.key);
+    if (waiting.length) await db('photo_uploads').whereIn('id', waiting.map((u) => u.id)).update({ status: 'rejected', note: null, updated_at: new Date() });
+  }
+
+  r.post('/class/:id/now-photo/delete', async (req, res) => {
+    const row = await manageTarget(req, res);
+    if (!row) return;
+    await dropWaiting(row.id);
+    if (row.now_photo_key) {
+      await db('members').where({ id: row.id }).update({ now_photo_key: null, updated_at: new Date() });
+      await getStorage().remove(row.now_photo_key);
+      memberCache.clear();
+    }
+    await audit(db, req, 'now_photo_removed', row.id);
+    res.redirect(`/class/${row.id}#now-photo`);
+  });
 
   // Choose which picture shows: the original or the AI-retouched one.
   r.post('/class/:id/photo-style', async (req, res) => {
@@ -199,7 +259,7 @@ module.exports = function yearbookRoutes(db) {
     if (!row) return res.status(404).json({ ok: false, message: 'No classmate with that link.' });
     if (!canManage(req.user, row.id)) return res.status(403).json({ ok: false, message: 'You can only change your own photo.' });
     const since = new Date(Date.now() - 24 * 3600 * 1000);
-    const [{ n }] = await db('photo_uploads').where({ member_id: row.id }).where('created_at', '>', since).count({ n: '*' });
+    const [{ n }] = await db('photo_uploads').where({ member_id: row.id, kind: 'portrait' }).where('created_at', '>', since).count({ n: '*' });
     if (Number(n) >= 8) return res.status(429).json({ ok: false, message: 'Too many tries today. Please try again tomorrow.' });
     const out = await photoupload.review(Buffer.isBuffer(req.body) ? req.body : null);
     if (!out.ok) {
@@ -210,7 +270,7 @@ module.exports = function yearbookRoutes(db) {
     const stamp = Date.now().toString(36);
     const key = isAdmin ? `portraits-user/${row.id}-${stamp}.jpg` : `uploads-pending/${row.id}-${stamp}.jpg`;
     await getStorage().put(key, out.jpeg);
-    await db('photo_uploads').where({ member_id: row.id, status: 'pending' }).update({ status: 'rejected', note: 'Replaced by a newer upload', updated_at: new Date() });
+    await db('photo_uploads').where({ member_id: row.id, kind: 'portrait', status: 'pending' }).update({ status: 'rejected', note: 'Replaced by a newer upload', updated_at: new Date() });
     await db('photo_uploads').insert({
       member_id: row.id, key, previous_key: row.photo_key, checks: out.note, uploaded_by: req.user.username,
       status: isAdmin ? 'approved' : 'pending', reviewed_by: isAdmin ? req.user.username : null, reviewed_at: isAdmin ? new Date() : null,
@@ -303,6 +363,7 @@ module.exports = function yearbookRoutes(db) {
   async function mayView(user, key) {
     const low = key.toLowerCase();
     if (low.startsWith(gallery.PREFIX)) return gallery.canSee(user, await db('gallery_photos').where({ key }).first());
+    if (low.startsWith('portraits-now/')) return user.role !== 'guest';
     if (!low.startsWith('uploads-pending/')) return true;
     if (user.role === 'admin') return true;
     const own = user.memberId && key.startsWith('uploads-pending/' + user.memberId + '-');

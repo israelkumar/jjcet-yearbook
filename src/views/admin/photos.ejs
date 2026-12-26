@@ -1,12 +1,13 @@
 <%- include('../partials/head') %>
 <header class="section-head"><p class="eyebrow">Admin</p><h1>Photos to approve</h1></header>
 <% if (flash) { %><p class="flash"><%= flash %></p><% } %>
-<p class="note">Each photo already passed the computer check: one clear face, upright, big enough. Please confirm it is a college-days passport-style photo of that person.</p>
+<p class="note">Profile photos passed a computer check (one clear face, upright, big enough): confirm it is a college-days photo of that person. Current photos have no face check: confirm it is that person today.</p>
 <% if (!rows.length) { %><p>Nothing is waiting.</p><% } %>
 <ul class="photo-queue">
 <% rows.forEach(function (p) { %>
   <li class="card">
     <h2><%= p.member_name %></h2>
+    <p class="eyebrow"><%= p.kind === 'now' ? 'Current photo' : 'Profile photo' %></p>
     <div class="pair">
       <figure><img src="/thumb/<%= p.key %>?w=480" alt="New photo of <%= p.member_name %>" width="240"><figcaption>New</figcaption></figure>
       <% if (p.current_key) { %><figure><img src="/thumb/<%= p.current_key %>?w=480" alt="Current photo of <%= p.member_name %>" width="240"><figcaption>Now showing</figcaption></figure><% } %>
