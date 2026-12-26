@@ -12,6 +12,7 @@ const { normalizePhone } = require('../phone');
 const photoupload = require('../photoupload');
 const gallery = require('../gallery');
 const wall = require('../wall');
+const birthdays = require('../birthdays');
 
 module.exports = function yearbookRoutes(db) {
   const r = express.Router();
@@ -70,6 +71,45 @@ module.exports = function yearbookRoutes(db) {
     await db('settings').insert({ key: CHAIRMAN_KEY, value }).onConflict('key').merge();
     await audit(db, req, 'message_saved', 'chairman');
     res.redirect('/chairman?saved=1');
+  });
+
+  r.get('/birthdays', async (req, res) => {
+    const now = birthdays.today();
+    const asked = Number(req.query.month);
+    const month = Number.isInteger(asked) && asked >= 1 && asked <= 12 ? asked : now.month;
+    const rows = (await memberCache.all(db)).filter((m) => m.category === 'student');
+    const sender = req.user.role === 'guest' ? null : req.user.displayName;
+    const list = [];
+    for (const row of rows) {
+      const b = birthdays.dayMonth(row.dob);
+      if (!b) continue;
+      const m = presentMember(row, req.user);
+      const mine = m.id === req.user.memberId;
+      // No wish button for those we remember, for yourself, or for the shared passcode guest.
+      let wishUrl = null;
+      if (!m.inMemoriam && !mine && sender) {
+        // Without a number (or with the button hidden) WhatsApp asks the sender to pick the contact.
+        const to = m.whatsappUrl && m.showPhone ? m.whatsappUrl : 'https://wa.me/';
+        wishUrl = to + '?text=' + encodeURIComponent(birthdays.wishText(m.name, sender));
+      }
+      list.push({ id: m.id, name: m.name, nickname: m.nickname, thumbUrl: m.thumbUrl, inMemoriam: m.inMemoriam, mine, wishUrl,
+        direct: Boolean(wishUrl && !wishUrl.startsWith('https://wa.me/?')), ...b,
+        shownDay: birthdays.dateIn(b, now.year).getUTCDate(), wait: birthdays.daysUntil(b, now) });
+    }
+    list.sort((a, b) => a.month - b.month || a.day - b.day || a.name.localeCompare(b.name));
+    res.render('birthdays', {
+      title: 'Birthdays',
+      months: birthdays.MONTHS,
+      month,
+      year: now.year,
+      todayDay: month === now.month ? now.day : 0,
+      startsOn: new Date(Date.UTC(now.year, month - 1, 1)).getUTCDay(),
+      dayCount: new Date(Date.UTC(now.year, month, 0)).getUTCDate(),
+      inMonth: list.filter((p) => p.month === month),
+      todays: list.filter((p) => p.wait === 0 && !p.inMemoriam),
+      soon: list.filter((p) => p.wait > 0 && p.wait <= 14 && !p.inMemoriam).sort((a, b) => a.wait - b.wait),
+      missing: rows.length - list.length,
+    });
   });
 
   r.get('/class', async (req, res) => {

@@ -729,3 +729,31 @@ test('chapter 12: signing the wall, and who may see, hide or delete a note', asy
   await writer.post(`/wall/${note.id}/delete`, { _csrf: token });
   assert.equal(await db('wall_notes').where({ id: note.id }).first(), undefined);
 });
+
+test('birthdays: calendar shows day and month only, with a WhatsApp wish', async () => {
+  const { dayMonth, daysUntil, wishText } = require('../src/birthdays');
+  assert.equal(dayMonth('31-02-1976'), null);
+  assert.deepEqual(dayMonth('29-02-1976'), { day: 29, month: 2 });
+  assert.equal(daysUntil({ day: 1, month: 1 }, { year: 2026, month: 12, day: 31 }), 1);
+  assert.equal(daysUntil({ day: 29, month: 2 }, { year: 2027, month: 2, day: 28 }), 0);
+  assert.match(wishText('S. Arun Kumar', 'Ravi'), /^Happy birthday, Arun Kumar!.*From Ravi/);
+
+  await db('members').where({ id: 'student_02' }).update({ phone: '919876543288', show_phone: true });
+  await makeUser('bday.viewer', 'classmate');
+  const viewer = (await login('bday.viewer')).c;
+  const june = (await viewer.get('/birthdays?month=6')).text;
+  assert.match(june, /R\. Arun/);
+  assert.match(june, /21 June/);
+  assert.doesNotMatch(june, /1976/);
+  assert.match(june, /https:\/\/wa\.me\/\?text=Happy%20birthday%2C%20Arun/);
+  assert.match((await viewer.get('/birthdays?month=7')).text, /https:\/\/wa\.me\/919876543288\?text=/);
+  await db('members').where({ id: 'student_02' }).update({ show_phone: false });
+  assert.doesNotMatch((await viewer.get('/birthdays?month=7')).text, /919876543288/);
+  assert.equal((await viewer.get('/birthdays?month=99')).status, 200);
+
+  await makeUser('bday.guest', 'guest');
+  const guest = (await login('bday.guest')).c;
+  const seen = (await guest.get('/birthdays?month=6')).text;
+  assert.match(seen, /R\. Arun/);
+  assert.doesNotMatch(seen, /wa\.me/);
+});
