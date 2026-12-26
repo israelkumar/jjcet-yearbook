@@ -25,9 +25,10 @@ module.exports = function adminRoutes(db) {
     const [links] = await db('profile_links').where({ status: 'pending' }).count({ n: '*' });
     const [photos] = await db('photo_uploads').where({ status: 'pending' }).count({ n: '*' });
     const [shots] = await db('gallery_photos').where({ status: 'pending' }).count({ n: '*' });
+    const [notes] = await db('wall_notes').where({ status: 'pending' }).count({ n: '*' });
     const recent = await db('audit_log').orderBy('id', 'desc').limit(8);
     res.render('admin/index', {
-      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n, photos: photos.n, gallery: Number(shots.n) }, recent,
+      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n, photos: photos.n, gallery: Number(shots.n), notes: Number(notes.n) }, recent,
     });
   });
 
@@ -255,6 +256,24 @@ module.exports = function adminRoutes(db) {
       .update({ status, note, reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
     await audit(db, req, 'gallery_' + status, null, { ids });
     done(`${count} photo${count === 1 ? '' : 's'} ${status}.`);
+  });
+
+  // ---- Signing wall notes waiting for approval ----
+  r.get('/wall', async (req, res) => {
+    const [{ n }] = await db('wall_notes').where({ status: 'pending' }).count({ n: '*' });
+    const rows = await db('wall_notes as w').leftJoin('members as m', 'm.id', 'w.to_member')
+      .where('w.status', 'pending').orderBy('w.id').limit(60).select('w.*', 'm.name as to_name');
+    res.render('admin/wall', { title: 'Notes to approve', rows, total: Number(n), flash: req.query.flash || null });
+  });
+
+  r.post('/wall', async (req, res) => {
+    const done = (msg) => res.redirect('/admin/wall?flash=' + encodeURIComponent(msg));
+    const ids = [].concat(req.body.id || []).map(Number).filter(Number.isInteger);
+    const status = { approve: 'approved', reject: 'rejected' }[req.body.action];
+    if (!ids.length || !status) return done('Tick at least one note.');
+    const count = await db('wall_notes').whereIn('id', ids).where({ status: 'pending' }).update({ status, updated_at: new Date() });
+    await audit(db, req, 'wall_' + status, null, { ids });
+    done(`${count} note${count === 1 ? '' : 's'} ${status}.`);
   });
 
   // ---- Audit log ----

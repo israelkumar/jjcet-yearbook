@@ -5,6 +5,7 @@
   <p class="lead">From those who taught and led us. The Chairman of our years has <a href="/chairman">a page of his own</a>.</p>
 </header>
 <% if (done) { %><p class="<%= done === 'incomplete' ? 'warn' : 'flash' %>"><%= done === 'incomplete' ? 'Not saved: please give who it is from, their name and the message.' : done === 'removed' ? 'Removed.' : 'Saved.' %></p><% } %>
+<% if (user.role === 'admin') { %><p><a class="btn" href="#add">Add a message</a></p><% } %>
 <% if (!messages.length) { %><p class="lead">No messages yet.</p><% } %>
 <% messages.forEach(function (m) { %>
 <article class="card message<%= m.photo ? '' : ' no-photo' %>" id="m<%= m.id %>">
@@ -33,7 +34,7 @@
 </article>
 <% }) %>
 <% if (user.role === 'admin') { %>
-<form method="post" action="/messages" class="form card message-edit">
+<form method="post" action="/messages" class="form card message-edit" id="add">
   <h2>Add a message</h2>
   <%- include('partials/message-fields', { m: {} }) %>
   <p><button class="btn">Add message</button></p>

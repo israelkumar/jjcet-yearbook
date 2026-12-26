@@ -45,6 +45,7 @@ function createApp(db) {
   app.use('/admin', require('./routes/admin')(db));
   app.use(require('./routes/gallery')(db));
   app.use(require('./routes/messages')(db));
+  app.use(require('./routes/wall')(db));
   app.use(require('./routes/yearbook')(db));
 
   app.use((req, res) => res.status(404).render('error', { title: 'Not found', message: 'That page does not exist.' }));

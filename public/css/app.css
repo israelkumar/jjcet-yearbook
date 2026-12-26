@@ -525,3 +525,17 @@ article.message { margin-bottom: 1.5rem; }
 .message .photo-upload label { display: inline-flex; align-items: center; }
 .message .photo-upload label:focus-within { outline: 2px solid var(--accent); }
 .message-edit { margin-top: 2rem; }
+
+/* chapter 12: signing wall */
+.wall-form { margin-bottom: 2rem; }
+.wall { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); align-items: start; }
+.wall-note { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 1.25rem; }
+.wall-note.is-hidden { border-style: dashed; opacity: .7; }
+.wall-body { font-family: var(--serif); font-size: 1.15rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 .75rem; }
+.wall-note .eyebrow { margin-bottom: .5rem; }
+.wall-remove { display: inline-block; margin-left: 1rem; }
+.wall-remove summary { cursor: pointer; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
+.profile-wall { margin-top: 3rem; }
+.wall-note label { display: grid; gap: .5rem; cursor: pointer; }
+.wall-note label .wall-body { margin: 0; }
+.message-more { margin-top: 1.5rem; }

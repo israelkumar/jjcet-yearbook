@@ -1,0 +1,27 @@
+<%- include('partials/head') %>
+<header class="section-head">
+  <p class="eyebrow">Chapter 12</p>
+  <h1>The signing wall</h1>
+  <p class="lead">Leave a note for the batch, or for one friend. Tamil or English.</p>
+</header>
+<% if (done) { %><p class="<%= ['empty', 'long', 'limit'].includes(done) ? 'warn' : 'flash' %>"><%= messages[done] %></p><% } %>
+<% if (canWrite) { %>
+<form method="post" action="/wall" class="form card wall-form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label>For
+    <select name="to"><option value="">The whole batch</option><% students.forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select>
+  </label>
+  <label>Your note<textarea name="body" rows="4" maxlength="<%= max %>" required></textarea></label>
+  <p><button class="btn">Sign the wall</button></p>
+</form>
+<% } %>
+<% if (!notes.length) { %><p>No notes yet.<% if (canWrite) { %> Be the first to sign.<% } %></p><% } %>
+<%- include('partials/wall-notes', { notes: notes, showTo: true, from: 'wall' }) %>
+<% if (pages > 1) { %>
+<p class="actions">
+  <% if (page > 1) { %><a class="btn ghost" href="/wall?page=<%= page - 1 %>">Newer</a><% } %>
+  <span class="note">Page <%= page %> of <%= pages %></span>
+  <% if (page < pages) { %><a class="btn ghost" href="/wall?page=<%= page + 1 %>">Older</a><% } %>
+</p>
+<% } %>
+<%- include('partials/foot') %>
