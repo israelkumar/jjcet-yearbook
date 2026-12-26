@@ -30,6 +30,26 @@
     <p data-photo-status class="note" role="status"></p>
   </section>
   <% } %>
+  <% if (m.now.photoUrl) { %>
+  <details class="now-look">
+    <summary>Click here to see how I look now</summary>
+    <img src="<%= m.now.photoUrl %>" alt="<%= m.name %> today" loading="lazy">
+  </details>
+  <% } %>
+  <% if (nowPhoto) { %>
+  <section class="photo-upload" id="now-photo" data-photo-upload data-action="/class/<%= m.id %>/now-photo" data-csrf="<%= csrfToken %>" aria-label="Current photo">
+    <p class="note">A recent photo of you, to show how you look now. An admin approves it first.</p>
+    <% if (nowPhoto.pending) { %><p class="note ok" role="status">Your current photo is waiting for approval.</p><% } %>
+    <% if (nowPhoto.rejected && nowPhoto.rejected.note && !nowPhoto.pending) { %><p class="note bad" role="status">Last photo not used: <%= nowPhoto.rejected.note %></p><% } %>
+    <label class="btn ghost small"><%= nowPhoto.has ? 'Change current photo' : 'Add current photo' %><input type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <p data-photo-status class="note" role="status"></p>
+    <% if (nowPhoto.has || nowPhoto.pending) { %>
+    <form method="post" action="/class/<%= m.id %>/now-photo/delete">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Remove current photo</button>
+    </form>
+    <% } %>
+  </section>
+  <% } %>
   </div>
   <div>
     <p class="eyebrow">No. <%= String(m.cardNo).padStart(2, '0') %> · Class of 1998</p>
@@ -139,7 +159,7 @@
         <% if (m.now.bio) { %><p><%= m.now.bio %></p><% } %>
       <% } else { %>
         <h2>Where is <%= m.name.split(' ').slice(-1)[0] %> today?</h2>
-        <p class="hint">Soon classmates can add their own “now” profile, a recent photo and an illustrated portrait at 50. Testimonials from friends will appear here too.</p>
+        <p class="hint">Soon classmates can add their own “now” profile and an illustrated portrait at 50. Testimonials from friends will appear here too.</p>
       <% } %>
     </section>
   </div>

@@ -471,6 +471,9 @@ html.lock-leaving .lock { transform: translateY(-100%); opacity: .9; }
 .photo-upload { margin: 1.25rem 0; padding: 1rem; border: 1px dashed var(--line, #c9bfae); border-radius: 12px; }
 .photo-upload .note.bad, .note.bad { color: #9a2a1a; }
 .photo-upload .note.ok { color: #2d6a3a; }
+.now-look { margin-top: .75rem; text-align: center; }
+.now-look summary { cursor: pointer; color: var(--accent); }
+.now-look img { display: block; width: 100%; height: auto; margin-top: .75rem; border-radius: var(--r-card); }
 .photo-queue { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
 .photo-queue .pair { display: flex; gap: .75rem; flex-wrap: wrap; }
 .photo-queue img { max-width: 100%; height: auto; border-radius: 8px; display: block; }

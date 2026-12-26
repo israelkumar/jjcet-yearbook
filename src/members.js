@@ -48,7 +48,8 @@ function presentMember(row, viewer) {
     sourcePage: row.source_page,
     now: {
       city: row.now_city, country: row.now_country, work: row.now_work, bio: row.now_bio,
-      photoUrl: row.now_photo_key ? `/media/${row.now_photo_key}` : null,
+      // Recent photos are not shown to the shared passcode guest.
+      photoUrl: row.now_photo_key && !(viewer && viewer.role === 'guest') ? `/thumb/${row.now_photo_key}?w=720` : null,
     },
   };
 }

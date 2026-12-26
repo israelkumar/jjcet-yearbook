@@ -211,7 +211,8 @@ module.exports = function adminRoutes(db) {
   r.get('/photos', async (req, res) => {
     const rows = await db('photo_uploads as p').join('members as m', 'm.id', 'p.member_id')
       .where('p.status', 'pending').orderBy('p.id')
-      .select('p.*', 'm.name as member_name', 'm.photo_key as current_key');
+      .select('p.*', 'm.name as member_name', 'm.photo_key', 'm.now_photo_key');
+    for (const p of rows) p.current_key = p.kind === 'now' ? p.now_photo_key : p.photo_key;
     res.render('admin/photos', { title: 'Photos to approve', rows, flash: req.query.flash || null });
   });
 
@@ -221,16 +222,25 @@ module.exports = function adminRoutes(db) {
     if (req.body.action === 'approve') {
       const buf = await getStorage().read(up.key);
       if (!buf) return res.redirect('/admin/photos?flash=' + encodeURIComponent('The uploaded file is missing. Ask for a new one.'));
-      const key = up.key.replace('uploads-pending/', 'portraits-user/');
+      const isNow = up.kind === 'now';
+      const key = up.key.replace('uploads-pending/', isNow ? 'portraits-now/' : 'portraits-user/');
       await getStorage().put(key, buf);
-      await db('members').where({ id: up.member_id }).update({ photo_key: key, photo_ai_key: null, photo_style: 'original', updated_at: new Date() });
+      if (isNow) {
+        const before = await db('members').where({ id: up.member_id }).first('now_photo_key');
+        await db('members').where({ id: up.member_id }).update({ now_photo_key: key, updated_at: new Date() });
+        await getStorage().remove(up.key);
+        if (before.now_photo_key) await getStorage().remove(before.now_photo_key);
+      } else {
+        await db('members').where({ id: up.member_id }).update({ photo_key: key, photo_ai_key: null, photo_style: 'original', updated_at: new Date() });
+      }
       await db('photo_uploads').where({ id: up.id }).update({ key, status: 'approved', reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
       memberCache.clear();
       await audit(db, req, 'photo_approved', up.member_id);
-      return res.redirect('/admin/photos?flash=' + encodeURIComponent('Approved. It is now their profile photo.'));
+      return res.redirect('/admin/photos?flash=' + encodeURIComponent(isNow ? 'Approved. It is now on their page.' : 'Approved. It is now their profile photo.'));
     }
     if (req.body.action === 'reject') {
-      const note = String(req.body.note || '').trim().slice(0, 200) || 'Not suitable. Please upload a clear head-and-shoulders photo from your college days.';
+      const note = String(req.body.note || '').trim().slice(0, 200) || (up.kind === 'now' ? 'Not suitable. Please upload a clear recent photo of yourself.' : 'Not suitable. Please upload a clear head-and-shoulders photo from your college days.');
+      if (up.kind === 'now') await getStorage().remove(up.key);
       await db('photo_uploads').where({ id: up.id }).update({ status: 'rejected', note, reviewed_by: req.user.username, reviewed_at: new Date(), updated_at: new Date() });
       await audit(db, req, 'photo_rejected', up.member_id);
       return res.redirect('/admin/photos?flash=' + encodeURIComponent('Rejected. They will see the reason on their page.'));
