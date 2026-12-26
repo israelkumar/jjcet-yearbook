@@ -1,16 +1,25 @@
 'use strict';
-// Chapter 10, the gallery: the fixed years and categories, who may do what, and the picture clean-up.
+// Chapter 10, the gallery: the years and categories, who may do what, and the picture clean-up.
+const { today } = require('./birthdays');
 let sharp = null;
 try { sharp = require('sharp'); } catch { /* optional */ }
 
-const YEARS = {
+const COLLEGE_YEARS = {
   y1: '1994–95 · First year',
   y2: '1995–96 · Second year',
   y3: '1996–97 · Third year',
   y4: '1997–98 · Final year',
-  after: 'After 1998',
-  unsure: 'Not sure',
 };
+// The college years, then every calendar year from 1998 to now (India time), then "Not sure".
+// Keys start with a letter so the list keeps this order.
+function yearList(now = today().year) {
+  const list = { ...COLLEGE_YEARS };
+  for (let y = 1998; y <= now; y++) list['c' + y] = String(y);
+  list.unsure = 'Not sure';
+  return list;
+}
+// Photos added before single years were offered. Still shown, no longer offered.
+const OLD_YEARS = { after: 'After 1998' };
 const CATEGORIES = {
   classroom: 'Classroom and labs',
   hostel: 'Hostel and friends',
@@ -58,4 +67,4 @@ async function clean(buf) {
   }
 }
 
-module.exports = { YEARS, CATEGORIES, PREFIX, MAX_BYTES, BATCH, PER_DAY, canUpload, hiddenFromGuest, canSee, clean };
+module.exports = { yearList, OLD_YEARS, CATEGORIES, PREFIX, MAX_BYTES, BATCH, PER_DAY, canUpload, hiddenFromGuest, canSee, clean };

@@ -14,7 +14,9 @@ module.exports = function galleryRoutes(db) {
   r.use(auth.requireLogin);
 
   r.get('/gallery', async (req, res) => {
-    const year = Object.hasOwn(gallery.YEARS, req.query.year) ? req.query.year : null;
+    const choices = gallery.yearList();
+    const years = { ...choices, ...gallery.OLD_YEARS };
+    const year = Object.hasOwn(years, req.query.year) ? req.query.year : null;
     const category = Object.hasOwn(gallery.CATEGORIES, req.query.category) ? req.query.category : null;
     const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
     const approved = () => {
@@ -36,9 +38,14 @@ module.exports = function galleryRoutes(db) {
       for (const [k, v] of Object.entries({ year, category, ...next })) if (v) q.set(k, v);
       return q.size ? `/gallery?${q}` : '/gallery';
     };
+    // Thirty years of filter buttons would bury the page: college years always, others once they have a photo.
+    const used = db('gallery_photos').where({ status: 'approved' }).distinct('year');
+    if (req.user.role === 'guest') used.whereNot({ category: 'families' });
+    const have = new Set((await used).map((p) => p.year));
+    const filterYears = Object.entries(years).filter(([k]) => /^y\d$/.test(k) || have.has(k) || k === year);
     res.render('gallery', {
       title: 'Gallery', photos, waiting, total: Number(n), page, pages: Math.max(1, Math.ceil(Number(n) / PAGE)),
-      year, category, years: gallery.YEARS, categories, labels: gallery.CATEGORIES, link,
+      year, category, years, choices, filterYears, categories, labels: gallery.CATEGORIES, link,
       canUpload: gallery.canUpload(req.user), batch: gallery.BATCH,
     });
   });
@@ -48,7 +55,7 @@ module.exports = function galleryRoutes(db) {
     const no = (status, message) => res.status(status).json({ ok: false, message });
     if (!gallery.canUpload(req.user)) return no(403, 'Sign in with your own account to add photos.');
     const { year, category } = req.query;
-    if (!Object.hasOwn(gallery.YEARS, year) || !Object.hasOwn(gallery.CATEGORIES, category)) return no(422, 'Choose a year and a category.');
+    if (!Object.hasOwn(gallery.yearList(), year) || !Object.hasOwn(gallery.CATEGORIES, category)) return no(422, 'Choose a year and a category.');
     const since = new Date(Date.now() - 24 * 3600 * 1000);
     const [{ n }] = await db('gallery_photos').where({ uploader_id: req.user.id }).where('created_at', '>', since).count({ n: '*' });
     const isAdmin = req.user.role === 'admin';
