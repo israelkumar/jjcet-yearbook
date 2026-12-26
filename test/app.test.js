@@ -757,3 +757,41 @@ test('birthdays: calendar shows day and month only, with a WhatsApp wish', async
   assert.match(seen, /R\. Arun/);
   assert.doesNotMatch(seen, /wa\.me/);
 });
+
+test('birthday wishes: shown at once, only near the day, kept off the signing wall', async () => {
+  const { today } = require('../src/birthdays');
+  const t = today();
+  const pad = (n) => String(n).padStart(2, '0');
+  const at = (days) => { const d = new Date(Date.UTC(t.year, t.month - 1, t.day + days)); return pad(d.getUTCDate()) + '-' + pad(d.getUTCMonth() + 1) + '-1976'; };
+  await db('members').where({ id: 'student_02' }).update({ dob: at(3) });
+  await db('members').where({ id: 'student_01' }).update({ dob: at(30) });
+  await makeUser('wish.writer', 'classmate');
+  await makeUser('wish.reader', 'classmate');
+  await makeUser('wish.owner', 'classmate', { member_id: 'student_02' });
+  await makeUser('wish.guest', 'guest');
+  const writer = (await login('wish.writer')).c;
+  const reader = (await login('wish.reader')).c;
+  const owner = (await login('wish.owner')).c;
+  const guest = (await login('wish.guest')).c;
+
+  assert.match((await writer.get('/birthdays')).text, /action="\/birthdays\/student_02\/wish"/);
+  assert.doesNotMatch((await writer.get('/birthdays')).text, /action="\/birthdays\/student_01\/wish"/);
+  assert.doesNotMatch((await owner.get('/birthdays')).text, /action="\/birthdays\/student_02\/wish"/);
+
+  const token = await writer.csrf('/birthdays');
+  assert.match((await writer.post('/birthdays/student_01/wish', { _csrf: token, body: 'Too early' })).location, /done=closed/);
+  assert.match((await writer.post('/birthdays/student_02/wish', { _csrf: token, body: 'Many happy returns' })).location, /done=wished/);
+  assert.match((await reader.get('/birthdays')).text, /Many happy returns/);
+  assert.match((await reader.get('/class/student_02')).text, /Many happy returns/);
+  assert.doesNotMatch((await reader.get('/wall')).text, /Many happy returns/);
+  assert.doesNotMatch((await reader.get('/birthdays')).text, /Too early/);
+
+  assert.doesNotMatch((await guest.get('/birthdays')).text, /Many happy returns|\/wish"/);
+  const guestToken = await guest.csrf('/birthdays');
+  assert.equal((await guest.post('/birthdays/student_02/wish', { _csrf: guestToken, body: 'hi' })).status, 403);
+
+  const note = await db('wall_notes').where({ occasion: 'birthday' }).first();
+  await owner.post('/wall/' + note.id + '/hide', { _csrf: await owner.csrf('/birthdays'), hidden: '1', from: 'birthdays' });
+  assert.doesNotMatch((await reader.get('/birthdays')).text, /Many happy returns/);
+  assert.match((await owner.get('/birthdays')).text, /Many happy returns/);
+});

@@ -92,9 +92,11 @@ module.exports = function yearbookRoutes(db) {
         const to = m.whatsappUrl && m.showPhone ? m.whatsappUrl : 'https://wa.me/';
         wishUrl = to + '?text=' + encodeURIComponent(birthdays.wishText(m.name, sender));
       }
-      list.push({ id: m.id, name: m.name, nickname: m.nickname, thumbUrl: m.thumbUrl, inMemoriam: m.inMemoriam, mine, wishUrl,
+      const wait = birthdays.daysUntil(b, now);
+      const canWish = !m.inMemoriam && !mine && wall.canWrite(req.user) && wait <= birthdays.WISH_DAYS;
+      list.push({ canWish, id: m.id, name: m.name, nickname: m.nickname, thumbUrl: m.thumbUrl, inMemoriam: m.inMemoriam, mine, wishUrl,
         direct: Boolean(wishUrl && !wishUrl.startsWith('https://wa.me/?')), ...b,
-        shownDay: birthdays.dateIn(b, now.year).getUTCDate(), wait: birthdays.daysUntil(b, now) });
+        shownDay: birthdays.dateIn(b, now.year).getUTCDate(), wait });
     }
     list.sort((a, b) => a.month - b.month || a.day - b.day || a.name.localeCompare(b.name));
     res.render('birthdays', {
@@ -109,6 +111,10 @@ module.exports = function yearbookRoutes(db) {
       todays: list.filter((p) => p.wait === 0 && !p.inMemoriam),
       soon: list.filter((p) => p.wait > 0 && p.wait <= 14 && !p.inMemoriam).sort((a, b) => a.wait - b.wait),
       missing: rows.length - list.length,
+      wishes: req.user.role === 'guest' ? null : (await wall.notesFor(db, req.user, { occasion: 'birthday', size: 50 })).notes,
+      done: wall.MESSAGES[req.query.done] ? req.query.done : null,
+      messages: wall.MESSAGES,
+      max: wall.MAX_LENGTH,
     });
   });
 

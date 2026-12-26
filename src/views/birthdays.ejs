@@ -2,19 +2,28 @@
 <header class="section-head">
   <p class="eyebrow">The class</p>
   <h1>Birthdays</h1>
-  <p class="lead">Every birthday in the batch, with a WhatsApp wish one tap away.</p>
+  <p class="lead">Every birthday in the batch, with a wall for wishes and WhatsApp one tap away.</p>
 </header>
+<% if (done) { %><p class="<%= ['empty', 'long', 'limit', 'closed'].includes(done) ? 'warn' : 'flash' %>" role="status"><%= messages[done] %></p><% } %>
 
 <section class="card bday-now" aria-labelledby="today-h">
   <h2 id="today-h">Today</h2>
   <% if (todays.length) { %>
-  <ul class="bday-list"><% todays.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months }) %><% }) %></ul>
+  <ul class="bday-list"><% todays.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months, wishBox: true }) %><% }) %></ul>
   <% } else { %><p class="note">No birthdays today.</p><% } %>
   <% if (soon.length) { %>
   <h2>In the next two weeks</h2>
-  <ul class="bday-list"><% soon.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months }) %><% }) %></ul>
+  <ul class="bday-list"><% soon.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months, wishBox: true }) %><% }) %></ul>
   <% } %>
 </section>
+
+<% if (wishes) { %>
+<section class="bday-wishes" aria-labelledby="wishes-h" id="wishes">
+  <h2 id="wishes-h">Birthday wishes</h2>
+  <% if (!wishes.length) { %><p class="note">No wishes yet. The box to write one appears above, 7 days before each birthday.</p><% } %>
+  <%- include('partials/wall-notes', { notes: wishes, showTo: true, from: 'birthdays' }) %>
+</section>
+<% } %>
 
 <section aria-labelledby="month-h" id="calendar">
   <div class="bday-head">
@@ -36,7 +45,7 @@
   </ol>
 
   <% if (inMonth.length) { %>
-  <ul class="bday-list"><% inMonth.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months }) %><% }) %></ul>
+  <ul class="bday-list"><% inMonth.forEach(function (p) { %><%- include('partials/birthday-row', { p: p, months: months, wishBox: false }) %><% }) %></ul>
   <% } else { %><p class="note">No birthdays in <%= months[month - 1] %>.</p><% } %>
   <% if (missing) { %><p class="note"><%= missing %> classmates have no date of birth on record.</p><% } %>
 </section>
