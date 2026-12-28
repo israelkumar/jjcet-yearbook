@@ -77,9 +77,7 @@ test/              node:test end-to-end tests
 
 ## Forgotten passwords
 
-"Forgot your password?" on the sign-in page adds a request under **Admin, then Forgotten passwords** and emails the admin. The admin creates a one-time link (24 hours) and sends it to the person, for example on WhatsApp.
-
-The email needs these environment variables: `ADMIN_EMAIL` (who is told), `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USER`, `SMTP_PASS`, and `APP_URL` for the address in the message. With Gmail use `smtp.gmail.com` and an [app password](https://myaccount.google.com/apppasswords). Without them requests are still listed on the Admin page.
+"Forgot your password?" on the sign-in page adds a request under **Admin, then Forgotten passwords**. The admin creates a one-time link (24 hours) and sends it to the person, for example on WhatsApp.
 
 Save your number under **Admin, then Forgotten passwords** (or set `ADMIN_WHATSAPP`) to also show a **Tell the admin on WhatsApp** button after asking. The message carries a link to that request, which opens after the admin signs in. Anyone who opens the forgot page can see the number.
 

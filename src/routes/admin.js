@@ -11,7 +11,6 @@ const memberCache = require('../membercache');
 const { getStorage } = require('../storage');
 const gallery = require('../gallery');
 const resets = require('../resets');
-const mail = require('../mail');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -138,7 +137,7 @@ module.exports = function adminRoutes(db) {
   // ?for=username comes from the WhatsApp message: that request is listed first and marked.
   const resetsPage = async (res, link = null, asked = '', note = {}) => res.status(note.error ? 400 : 200).render('admin/resets', {
     number: await resets.adminWhatsApp(db), flash: note.flash || null, error: note.error || null,
-    title: 'Forgotten passwords', rows: (await resets.waiting(db)).sort((a, b) => (b.username === asked) - (a.username === asked)), asked, link, hours: resets.LINK_HOURS, mailReady: mail.isReady(),
+    title: 'Forgotten passwords', rows: (await resets.waiting(db)).sort((a, b) => (b.username === asked) - (a.username === asked)), asked, link, hours: resets.LINK_HOURS,
   });
 
   r.get('/resets', (req, res) => resetsPage(res, null, String(req.query.for || '').toLowerCase().slice(0, 60)));

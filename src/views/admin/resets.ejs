@@ -1,7 +1,7 @@
 <%- include('../partials/head') %>
 <header class="section-head"><p class="eyebrow">Admin</p><h1>Forgotten passwords</h1>
   <p class="lead">Check the request really came from that person, then create a link and send it to them.</p></header>
-<% if (!mailReady) { %><p class="warn">Email is not set up, so you are not told about new requests. Check this page now and then.</p><% } %>
+<% if (!number) { %><p class="warn">Save your WhatsApp number below, so people who forgot their password can message you.</p><% } %>
 <% if (flash) { %><p class="flash"><%= flash %></p><% } %>
 <form method="post" action="/admin/resets/number" class="form narrow">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
