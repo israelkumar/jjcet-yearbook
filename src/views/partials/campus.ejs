@@ -1,0 +1,26 @@
+<%# The college from its first building to the campus today. Every picture is shown whole. %>
+<% const shots = [
+  ['/static/img/jjcet-building.webp', 1252, 800, 'Where we began', 'The J.J. College building with its glass tower and JJ gable'],
+  ['/static/img/campus/2-arch.webp', 789, 441, 'The old arch', 'The three-arch entrance gate of J.J. College of Engineering and Technology'],
+  ['/static/img/campus/3-entrance.webp', 1360, 611, 'A new entrance', 'A wood and glass entrance bearing the college name'],
+  ['/static/img/campus/4-frontage.webp', 1920, 1280, 'The front garden', 'The college entrance seen across a planted border'],
+  ['/static/img/campus/5-main-block.webp', 1920, 1280, 'The main block', 'The long white main block with the Sowdambikaa Group of Institutions sign'],
+  ['/static/img/campus/6-aerial.webp', 1920, 1080, 'The campus today', 'The whole campus seen from the air'],
+]; %>
+<div class="campus" data-campus role="region" aria-roledescription="carousel" aria-label="The college, then and now">
+  <div class="campus-stage">
+    <% shots.forEach(function (s, i) { %>
+    <figure class="campus-slide<%= i === 0 ? ' on' : '' %>">
+      <img class="campus-back" src="<%= s[0] %>" alt="" aria-hidden="true" loading="lazy" decoding="async">
+      <img class="campus-shot" src="<%= s[0] %>" width="<%= s[1] %>" height="<%= s[2] %>" alt="<%= s[4] %>" loading="lazy" decoding="async">
+      <figcaption><%= s[3] %></figcaption>
+    </figure>
+    <% }) %>
+  </div>
+  <div class="campus-controls">
+    <button type="button" class="icon-btn" data-campus-prev aria-label="Previous picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button type="button" class="linkish" data-campus-play>Pause</button>
+    <span class="reel-count" data-campus-count>1 / <%= shots.length %></span>
+    <button type="button" class="icon-btn" data-campus-next aria-label="Next picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</div>
