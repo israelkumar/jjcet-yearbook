@@ -136,11 +136,21 @@ module.exports = function adminRoutes(db) {
 
   // ---- Forgotten passwords ----
   // ?for=username comes from the WhatsApp message: that request is listed first and marked.
-  const resetsPage = async (res, link = null, asked = '') => res.render('admin/resets', {
+  const resetsPage = async (res, link = null, asked = '', note = {}) => res.status(note.error ? 400 : 200).render('admin/resets', {
+    number: await resets.adminWhatsApp(db), flash: note.flash || null, error: note.error || null,
     title: 'Forgotten passwords', rows: (await resets.waiting(db)).sort((a, b) => (b.username === asked) - (a.username === asked)), asked, link, hours: resets.LINK_HOURS, mailReady: mail.isReady(),
   });
 
   r.get('/resets', (req, res) => resetsPage(res, null, String(req.query.for || '').toLowerCase().slice(0, 60)));
+
+  r.post('/resets/number', async (req, res) => {
+    const typed = String(req.body.number || '').trim();
+    const phone = normalizePhone(typed);
+    if (typed && !phone) return resetsPage(res, null, '', { error: 'That number does not look right. Use +91 and ten digits.' });
+    await resets.setAdminWhatsApp(db, phone);
+    await audit(db, req, 'admin_whatsapp_set', null, { set: Boolean(phone) });
+    await resetsPage(res, null, '', { flash: phone ? 'Number saved.' : 'Saved number removed.' });
+  });
 
   r.post('/resets/:id/:action', async (req, res) => {
     const row = (await resets.waiting(db)).find((x) => String(x.id) === req.params.id);

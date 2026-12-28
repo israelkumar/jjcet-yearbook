@@ -2,6 +2,14 @@
 <header class="section-head"><p class="eyebrow">Admin</p><h1>Forgotten passwords</h1>
   <p class="lead">Check the request really came from that person, then create a link and send it to them.</p></header>
 <% if (!mailReady) { %><p class="warn">Email is not set up, so you are not told about new requests. Check this page now and then.</p><% } %>
+<% if (flash) { %><p class="flash"><%= flash %></p><% } %>
+<form method="post" action="/admin/resets/number" class="form narrow">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label>Your WhatsApp number <small>(with country code)</small><input name="number" type="tel" value="<%= number ? '+' + number : '' %>" placeholder="+91 and ten digits"></label>
+  <p class="hint">People who forgot their password get a button to message this number. Anyone using that page can see it.</p>
+  <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+  <button class="btn ghost">Save number</button>
+</form>
 <% if (link) { %>
 <section class="card">
   <h2 class="minor">Link for <%= link.name %></h2>

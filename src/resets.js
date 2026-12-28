@@ -2,6 +2,7 @@
 // Forgotten passwords. A request waits for an admin, who creates a one-time link
 // and passes it to the person. Only a hash of the link's token is stored.
 const crypto = require('node:crypto');
+const config = require('./config');
 
 const LINK_HOURS = 24;
 const OPEN = ['requested', 'sent'];
@@ -41,4 +42,15 @@ const waiting = (db) => db('password_resets as p').join('users as u', 'u.id', 'p
   .whereIn('p.status', OPEN).orderBy('p.id')
   .select('p.id', 'p.status', 'p.requested_at', 'u.username', 'u.display_name', 'm.phone');
 
-module.exports = { LINK_HOURS, request, createToken, find, close, waiting };
+// The number offered on the forgot page: saved on the Admin page, else ADMIN_WHATSAPP.
+async function adminWhatsApp(db) {
+  const row = await db('settings').where({ key: 'admin_whatsapp' }).first();
+  return (row && row.value) || config.adminWhatsApp;
+}
+
+async function setAdminWhatsApp(db, phone) {
+  await db('settings').where({ key: 'admin_whatsapp' }).del();
+  if (phone) await db('settings').insert({ key: 'admin_whatsapp', value: phone });
+}
+
+module.exports = { adminWhatsApp, setAdminWhatsApp, LINK_HOURS, request, createToken, find, close, waiting };
