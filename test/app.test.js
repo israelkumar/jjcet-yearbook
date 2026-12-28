@@ -870,3 +870,16 @@ test('current photo: approval first, hidden from the passcode guest, removable',
   assert.equal((await db('members').where({ id: 'student_02' }).first()).now_photo_key, null);
   assert.equal((await other.get('/media/' + key)).status, 404);
 });
+
+test('passwords: six characters are enough, and they are typed in clear text', async () => {
+  await makeUser('easy.pass', 'classmate');
+  const { c } = await login('easy.pass');
+  const token = await c.csrf();
+  const page = await c.get('/account/password');
+  assert.doesNotMatch(page.text, /type="password"/);
+  const change = (password) => c.post('/account/password', { _csrf: token, current: 'correct horse battery', password, confirm: password });
+  assert.equal((await change('abc12')).status, 400);
+  assert.equal((await change('easy.pass')).status, 400);
+  assert.equal((await change('abc123')).status, 302);
+  assert.doesNotMatch((await client().get('/login')).text, /type="password"/);
+});

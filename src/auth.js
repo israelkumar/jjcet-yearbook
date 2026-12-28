@@ -6,7 +6,7 @@ const config = require('./config');
 const COOKIE = 'yb_session';
 const ROLES = ['admin', 'editor', 'classmate', 'guest'];
 const ROLE_LABELS = { admin: 'Admin', editor: 'Editor', classmate: 'Classmate', guest: 'Guest' };
-const MIN_PASSWORD = 10;
+const MIN_PASSWORD = 6;
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -32,7 +32,7 @@ function tempPassword() {
 function passwordProblem(pw, username) {
   if (typeof pw !== 'string' || pw.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters.`;
   if (pw.length > 200) return 'That password is too long.';
-  if (username && pw.toLowerCase().includes(username.toLowerCase())) return 'Do not include your username in the password.';
+  if (username && pw.toLowerCase() === username.toLowerCase()) return 'Your password cannot be the same as your username.';
   return null;
 }
 
