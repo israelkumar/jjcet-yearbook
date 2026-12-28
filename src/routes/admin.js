@@ -10,6 +10,8 @@ const { normalizePhone } = require('../phone');
 const memberCache = require('../membercache');
 const { getStorage } = require('../storage');
 const gallery = require('../gallery');
+const resets = require('../resets');
+const mail = require('../mail');
 
 module.exports = function adminRoutes(db) {
   const r = express.Router();
@@ -26,9 +28,10 @@ module.exports = function adminRoutes(db) {
     const [photos] = await db('photo_uploads').where({ status: 'pending' }).count({ n: '*' });
     const [shots] = await db('gallery_photos').where({ status: 'pending' }).count({ n: '*' });
     const [notes] = await db('wall_notes').where({ status: 'pending' }).count({ n: '*' });
+    const forgotten = (await resets.waiting(db)).length;
     const recent = await db('audit_log').orderBy('id', 'desc').limit(8);
     res.render('admin/index', {
-      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n, photos: photos.n, gallery: Number(shots.n), notes: Number(notes.n) }, recent,
+      title: 'Admin', counts: { users: users.n, members: members.n, pending: pending.n, links: links.n, photos: photos.n, gallery: Number(shots.n), notes: Number(notes.n), forgotten }, recent,
     });
   });
 
@@ -125,9 +128,32 @@ module.exports = function adminRoutes(db) {
     const password = auth.tempPassword();
     await db('users').where({ id: u.id }).update({ password_hash: await auth.hashPassword(password), must_change_password: true, updated_at: new Date() });
     await auth.destroyUserSessions(db, u.id);
+    await resets.close(db, u.id, 'replaced');
     await audit(db, req, 'password_reset', u.username);
     const member = u.member_id ? await db('members').where({ id: u.member_id }).first() : null;
     res.render('admin/credentials', { title: 'New login details', creds: [{ username: u.username, display_name: u.display_name, password, phone: member && member.phone }], csv: null });
+  });
+
+  // ---- Forgotten passwords ----
+  const resetsPage = async (res, link = null) => res.render('admin/resets', {
+    title: 'Forgotten passwords', rows: await resets.waiting(db), link, hours: resets.LINK_HOURS, mailReady: mail.isReady(),
+  });
+
+  r.get('/resets', (req, res) => resetsPage(res));
+
+  r.post('/resets/:id/:action', async (req, res) => {
+    const row = (await resets.waiting(db)).find((x) => String(x.id) === req.params.id);
+    if (!row || !['link', 'dismiss'].includes(req.params.action)) return res.status(404).render('error', { title: 'Not found', message: 'No such request.' });
+    if (req.params.action === 'dismiss') {
+      await db('password_resets').where({ id: row.id }).update({ status: 'dismissed', token_hash: null });
+      await audit(db, req, 'reset_dismissed', row.username);
+      return res.redirect('/admin/resets');
+    }
+    const url = `${res.locals.siteUrl}/reset/${await resets.createToken(db, row.id)}`;
+    await audit(db, req, 'reset_link_created', row.username);
+    const message = [`Hi ${row.display_name.split(' ')[0]}, here is your link to choose a new yearbook password.`, url, `Your username is ${row.username}. The link works once, for ${resets.LINK_HOURS} hours.`].join('\n');
+    res.set('Cache-Control', 'no-store');
+    await resetsPage(res, { name: row.display_name, phone: row.phone, message });
   });
 
   // ---- Profile links review ----

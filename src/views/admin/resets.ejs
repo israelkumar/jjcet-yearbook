@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<header class="section-head"><p class="eyebrow">Admin</p><h1>Forgotten passwords</h1>
+  <p class="lead">Check the request really came from that person, then create a link and send it to them.</p></header>
+<% if (!mailReady) { %><p class="warn">Email is not set up, so you are not told about new requests. Check this page now and then.</p><% } %>
+<% if (link) { %>
+<section class="card">
+  <h2 class="minor">Link for <%= link.name %></h2>
+  <p>It works once, for <%= hours %> hours. It is shown only now.</p>
+  <label class="form">Message to send<textarea rows="5" readonly><%= link.message %></textarea></label>
+  <% if (link.phone) { %><p><a class="btn" href="https://wa.me/<%= link.phone %>?text=<%= encodeURIComponent(link.message) %>" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a></p><% } else { %><p><a class="btn" href="https://wa.me/?text=<%= encodeURIComponent(link.message) %>" target="_blank" rel="noopener noreferrer">Send on WhatsApp (pick contact)</a></p><% } %>
+</section>
+<% } %>
+<% if (!rows.length) { %><p>No one is waiting.</p><% } else { %>
+<ul class="reset-list">
+  <% rows.forEach(function (x) { %>
+  <li class="card">
+    <p><b><%= x.display_name %></b> · <code><%= x.username %></code><br>
+      <span class="hint">Asked <%= new Date(x.requested_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %> · <%= x.status === 'sent' ? 'link created' : 'waiting' %></span></p>
+    <p class="actions">
+      <form method="post" action="/admin/resets/<%= x.id %>/link" class="inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn"><%= x.status === 'sent' ? 'New link' : 'Create link' %></button></form>
+      <form method="post" action="/admin/resets/<%= x.id %>/dismiss" class="inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn ghost">Dismiss</button></form>
+    </p>
+  </li>
+  <% }) %>
+</ul>
+<% } %>
+<%- include('../partials/foot') %>

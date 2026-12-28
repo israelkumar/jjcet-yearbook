@@ -40,7 +40,7 @@
     <% if (user.role === 'admin') { %><a href="/admin" class="<%= path.startsWith('/admin') ? 'on' : '' %>">Admin</a><% } %>
   </nav>
   <div class="me">
-    <% if (user.role === 'guest') { %><span><%= user.displayName %></span><% } else { %><a href="/account/password" title="Change password"><%= user.displayName %></a><% } %>
+    <% if (user.role === 'guest') { %><span><%= user.displayName %></span><% } else { %><span class="me-name"><%= user.displayName %></span> <a href="/account/password">Change password</a><% } %>
     <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Sign out</button></form>
   </div>
 </header>

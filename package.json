@@ -22,6 +22,7 @@
     "helmet": "^9.0.0",
     "knex": "^3.3.0",
     "mysql2": "^3.26.6",
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1"
   },
   "optionalDependencies": {

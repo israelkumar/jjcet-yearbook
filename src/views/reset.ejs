@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<section class="narrow card">
+  <% if (!account) { %>
+  <h1>This link no longer works</h1>
+  <p>Reset links work once, for <%= hours %> hours. You can ask for a new one.</p>
+  <p><a class="btn" href="/forgot">Ask for a new link</a></p>
+  <% } else { %>
+  <h1>Choose a new password</h1>
+  <p>For the account <code><%= account.username %></code>.</p>
+  <form method="post" action="/reset/<%= token %>" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="text" name="username" value="<%= account.username %>" autocomplete="username" hidden>
+    <label>New password <small>(at least <%= minLength %> characters)</small><input name="password" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="new-password" minlength="<%= minLength %>" required></label>
+    <label>New password again<input name="confirm" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="new-password" minlength="<%= minLength %>" required></label>
+    <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+    <button class="btn">Save password</button>
+  </form>
+  <% } %>
+</section>
+<%- include('partials/foot') %>
