@@ -3,6 +3,10 @@
   <h1>Forgot your password?</h1>
   <% if (sent) { %>
   <p class="flash">If that username has an account, the yearbook admin has been told. They will send you a link to choose a new password.</p>
+  <% if (whatsapp) { %>
+  <p><a class="btn" href="<%= whatsapp %>" target="_blank" rel="noopener noreferrer">Tell the admin on WhatsApp</a></p>
+  <p class="hint">The message is ready. Just press send, so the admin knows it was you.</p>
+  <% } %>
   <% } else { %>
   <p>Enter your username. The yearbook admin will send you a link to choose a new password.</p>
   <form method="post" action="/forgot" class="form">

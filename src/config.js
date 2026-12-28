@@ -36,6 +36,8 @@ const config = {
   // Shared passcode for the phone keypad (YEARBOOK_PIN, 4 to 8 digits). Unset = keypad off.
   // It signs people in as the limited "guest" account, never as an admin.
   pin: /^\d{4,8}$/.test(process.env.YEARBOOK_PIN || '') ? process.env.YEARBOOK_PIN : null,
+  // The admin's WhatsApp number, offered to people who forgot their password. Unset = no button.
+  adminWhatsApp: require('./phone').normalizePhone(env.ADMIN_WHATSAPP),
   // Email that tells the admin someone forgot their password.
   mail: {
     host: env.SMTP_HOST,

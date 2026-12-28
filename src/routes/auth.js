@@ -6,6 +6,7 @@ const auth = require('../auth');
 const { audit } = require('../audit');
 const mail = require('../mail');
 const resets = require('../resets');
+const { USERNAME_RE } = require('../usernames');
 
 module.exports = function authRoutes(db) {
   const r = express.Router();
@@ -98,7 +99,7 @@ module.exports = function authRoutes(db) {
     if (!e || now - e.start > 60 * 60 * 1000) { asks.set(ip, { start: now, count: 1 }); return false; }
     return ++e.count > 5;
   };
-  const forgot = (res, data, status = 200) => res.status(status).render('forgot', { title: 'Forgot password', sent: false, error: null, ...data });
+  const forgot = (res, data, status = 200) => res.status(status).render('forgot', { title: 'Forgot password', sent: false, error: null, whatsapp: null, ...data });
 
   r.get('/forgot', (req, res) => forgot(res));
 
@@ -116,7 +117,15 @@ module.exports = function authRoutes(db) {
         `Create and send their link here: ${config.appUrl}/admin/resets`,
       ].join('\n')).catch((err) => console.warn('Could not email the admin:', err.message));
     }
-    forgot(res, { sent: true });
+    // Offered for any well-formed username, so it gives nothing away. The link opens the admin's list.
+    const whatsapp = config.adminWhatsApp && USERNAME_RE.test(username)
+      ? `https://wa.me/${config.adminWhatsApp}?text=` + encodeURIComponent([
+        'I forgot my yearbook password. Please send me a reset link.',
+        `Username: ${username}`,
+        `${config.appUrl}/admin/resets?for=${encodeURIComponent(username)}`,
+      ].join('\n'))
+      : null;
+    forgot(res, { sent: true, whatsapp });
   });
 
   const resetPage = (res, req, account, error = null, status = 200) => res.status(status).render('reset', {

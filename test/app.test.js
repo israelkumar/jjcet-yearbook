@@ -924,3 +924,23 @@ test('forgot password: admin is emailed, makes a one-time link, and the person s
   assert.equal((await login('forgetful', 'newpass1')).r.status, 302);
   mail.useTransport(null);
 });
+
+test('forgot password: WhatsApp button to the admin, with a link that opens that request after sign-in', async () => {
+  const config = require('../src/config');
+  config.adminWhatsApp = '919000000000';
+  await makeUser('waiting.one', 'classmate');
+  await makeUser('boss.wa', 'admin');
+  const anon = client();
+  const asked = await anon.post('/forgot', { username: 'waiting.one' });
+  const href = asked.text.match(/href="(https:\/\/wa\.me\/919000000000\?text=[^"]+)"/)[1];
+  assert.match(decodeURIComponent(href), /Username: waiting\.one\n.*\/admin\/resets\?for=waiting\.one$/);
+  assert.match((await anon.post('/forgot', { username: 'no.such.person' })).text, /wa\.me/); // same page either way
+
+  const target = '/admin/resets?for=waiting.one';
+  assert.equal((await client().get(target)).location, '/login?next=' + encodeURIComponent(target));
+  const signedIn = client();
+  assert.equal((await signedIn.post('/login', { username: 'boss.wa', password: 'correct horse battery', next: target })).location, target);
+  assert.match((await signedIn.get(target)).text, /card asked[\s\S]*waiting\.one/);
+  assert.match((await signedIn.get('/admin/resets?for=gone')).text, /no open request/);
+  config.adminWhatsApp = null;
+});
