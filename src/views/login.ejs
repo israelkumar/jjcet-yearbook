@@ -52,7 +52,7 @@
     <form method="post" action="/login" class="form">
       <input type="hidden" name="next" value="<%= next %>">
       <label>Username<input name="username" value="<%= username %>" autocomplete="username" autocapitalize="none" required autofocus></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <label>Password<input name="password" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password" required></label>
       <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
       <button class="btn">Open the yearbook</button>
     </form>
