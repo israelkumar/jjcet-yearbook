@@ -208,6 +208,11 @@ async function createTables(db) {
     });
   }
 
+  // Head of Department messages name the department.
+  if (!(await db.schema.hasColumn('messages', 'department'))) {
+    await db.schema.alterTable('messages', (t) => { t.string('department', 120); });
+  }
+
   // Forgotten-password requests: requested, sent (link made), used, dismissed or replaced.
   if (!(await has('password_resets'))) {
     await db.schema.createTable('password_resets', (t) => {

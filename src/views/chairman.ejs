@@ -5,10 +5,11 @@
 </header>
 <% if (saved) { %><p class="flash">Saved.</p><% } %>
 <article class="card message">
-  <% if (chairman) { %>
+  <% if (chairman || photoKey) { %>
   <figure>
-    <%- include('partials/still', { src: chairman.thumbUrl ? chairman.thumbUrl + '?w=320' : chairman.photoUrl, alt: chairman.name }) %>
-    <figcaption><b><%= chairman.name %></b><span>Chairman</span></figcaption>
+    <% if (photoKey) { %><img class="message-photo" src="/thumb/<%= photoKey %>?w=480" alt="<%= chairman ? chairman.name : 'The Chairman' %>">
+    <% } else { %><%- include('partials/still', { src: chairman.thumbUrl ? chairman.thumbUrl + '?w=320' : chairman.photoUrl, alt: chairman.name }) %><% } %>
+    <% if (chairman) { %><figcaption><b><%= chairman.name %></b><span>Chairman</span></figcaption><% } %>
   </figure>
   <% } %>
   <div>
@@ -21,10 +22,19 @@
   </div>
 </article>
 <p class="actions message-more">
-  <a class="btn ghost" href="/messages">Messages from the Director, HoD, faculty and current Chairman</a>
+  <a class="btn ghost" href="/messages">Messages from our leaders and faculty</a>
   <% if (user.role === 'admin') { %><a class="btn" href="/messages#add">Add one of these messages</a><% } %>
 </p>
 <% if (user.role === 'admin') { %>
+<section class="card message-edit" id="photo">
+  <h2>Chairman’s photo</h2>
+  <div class="photo-upload" data-photo-upload data-action="/chairman/photo" data-csrf="<%= csrfToken %>">
+    <label class="btn"><%= photoKey ? 'Change photo' : 'Add current photo' %><input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <p class="note" data-photo-status role="status"></p>
+    <%- include('partials/photo-specs') %>
+  </div>
+  <% if (photoKey) { %><form method="post" action="/chairman/photo/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish">Go back to the 1998 photo</button></form><% } %>
+</section>
 <form method="post" action="/chairman" class="form card message-edit">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>The message, exactly as the Chairman gave it (Tamil or English; leave a blank line between paragraphs)

@@ -21,7 +21,7 @@ module.exports = function yearbookRoutes(db) {
   const CHAPTERS = [
     { no: 1, title: 'Cover and dedication', text: 'The title, the crest, and those we remember' },
     { no: 2, title: 'Chairman’s message', text: 'A word to the first batch', href: '/chairman' },
-    { no: 3, title: 'Messages', text: 'From the Director, HoD and faculty', href: '/messages' },
+    { no: 3, title: 'Messages', text: 'From our leaders and faculty', href: '/messages' },
     { no: 4, title: 'Our college', text: 'JJCET and the Mechanical department in 1994' },
     { no: 5, title: 'Four years', text: '1994 to 1998, semester by semester' },
     { no: 6, title: 'The class', text: 'Every graduate, then and now', href: '/class' },
@@ -59,11 +59,37 @@ module.exports = function yearbookRoutes(db) {
 
   // Chapter 02. The words are typed in by an admin; nothing is written on the Chairman's behalf.
   const CHAIRMAN_KEY = 'message_chairman';
+  const CHAIRMAN_PHOTO = 'photo_chairman';
   r.get('/chairman', async (req, res) => {
     const chairman = (await people(req.user)).find((p) => p.category === 'leadership' && p.nickname === 'Chairman') || null;
     const saved = await db('settings').where({ key: CHAIRMAN_KEY }).first();
     const page = chairman && await db('members').where({ id: chairman.id }).first('source_page');
-    res.render('chairman', { title: 'Chairman’s message', chairman, message: saved ? saved.value : '', bookletPage: page && page.source_page, saved: req.query.saved === '1' });
+    const photo = await db('settings').where({ key: CHAIRMAN_PHOTO }).first();
+    res.render('chairman', { title: 'Chairman’s message', photoKey: photo ? photo.value : '', chairman, message: saved ? saved.value : '', bookletPage: page && page.source_page, saved: req.query.saved === '1' });
+  });
+
+  // A present-day picture of the Chairman, shown in place of the 1998 portrait until removed.
+  const setChairmanPhoto = async (key) => {
+    const old = await db('settings').where({ key: CHAIRMAN_PHOTO }).first();
+    if (key) await db('settings').insert({ key: CHAIRMAN_PHOTO, value: key }).onConflict('key').merge();
+    else await db('settings').where({ key: CHAIRMAN_PHOTO }).del();
+    if (old) await getStorage().remove(old.value);
+  };
+
+  r.post('/chairman/photo', auth.requireRole('admin'), express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: gallery.MAX_BYTES }), async (req, res) => {
+    const out = await gallery.clean(Buffer.isBuffer(req.body) ? req.body : null);
+    if (!out.ok) return res.status(out.status).json({ ok: false, message: out.message });
+    const key = `messages/chairman-${Date.now().toString(36)}.jpg`;
+    await getStorage().put(key, out.jpeg);
+    await setChairmanPhoto(key);
+    await audit(db, req, 'message_photo', 'chairman');
+    res.json({ ok: true, message: 'Photo added.' });
+  });
+
+  r.post('/chairman/photo/delete', auth.requireRole('admin'), async (req, res) => {
+    await setChairmanPhoto(null);
+    await audit(db, req, 'message_photo_removed', 'chairman');
+    res.redirect('/chairman?saved=1');
   });
 
   r.post('/chairman', auth.requireRole('admin'), async (req, res) => {

@@ -2,7 +2,7 @@
 <header class="section-head">
   <p class="eyebrow">Chapter 03</p>
   <h1>Messages</h1>
-  <p class="lead">From those who taught and led us. The Chairman of our years has <a href="/chairman">a page of his own</a>.</p>
+  <p class="lead">From those who taught and led us: our Chairman, Vice Chairman, Directors, Principal, Vice Principal, heads of department and faculty. The Chairman of our years has <a href="/chairman">a page of his own</a>.</p>
 </header>
 <% if (done) { %><p class="<%= done === 'incomplete' ? 'warn' : 'flash' %>"><%= done === 'incomplete' ? 'Not saved: please give who it is from, their name and the message.' : done === 'removed' ? 'Removed.' : 'Saved.' %></p><% } %>
 <% if (user.role === 'admin') { %><p><a class="btn" href="#add">Add a message</a></p><% } %>
@@ -11,7 +11,7 @@
 <article class="card message<%= m.photo ? '' : ' no-photo' %>" id="m<%= m.id %>">
   <% if (m.photo) { %><figure><img class="message-photo" src="/thumb/<%= m.photo %>?w=480" alt="<%= m.name %>" loading="lazy"></figure><% } %>
   <div>
-    <p class="eyebrow"><%= roles[m.role] %></p>
+    <p class="eyebrow"><%= roles[m.role] %><% if (m.department) { %>, <%= m.department %><% } %></p>
     <h2><%= m.name %></h2>
     <% if (m.detail) { %><p class="note"><%= m.detail %></p><% } %>
     <% m.body.split(/\n\s*\n/).forEach(function (para) { %><p><%= para.trim() %></p><% }) %>
@@ -19,6 +19,7 @@
     <div class="photo-upload" data-photo-upload data-action="/messages/<%= m.id %>/photo" data-csrf="<%= csrfToken %>">
       <label class="linkish"><%= m.photo_key ? 'Change photo' : 'Add a photo' %><input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <p class="note" data-photo-status role="status"></p>
+      <%- include('partials/photo-specs') %>
     </div>
     <details>
       <summary>Edit this message</summary>
@@ -34,6 +35,7 @@
 </article>
 <% }) %>
 <% if (user.role === 'admin') { %>
+<datalist id="departments"><% departments.forEach(function (d) { %><option value="<%= d %>"></option><% }) %></datalist>
 <form method="post" action="/messages" class="form card message-edit" id="add">
   <h2>Add a message</h2>
   <%- include('partials/message-fields', { m: {} }) %>

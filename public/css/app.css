@@ -523,6 +523,7 @@ input#gal-files:focus-visible + * , .gal-upload p:focus-within label.btn { outli
 /* chapter 03: messages */
 article.message { margin-bottom: 1.5rem; }
 .message.no-photo { grid-template-columns: 1fr; }
+.message [data-department][hidden], .message-edit [data-department][hidden] { display: none; }
 .message-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-card); }
 .message h2 { font-size: 1.5rem; }
 .message summary { cursor: pointer; color: var(--accent); min-height: 44px; }
