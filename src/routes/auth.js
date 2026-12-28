@@ -118,8 +118,9 @@ module.exports = function authRoutes(db) {
       ].join('\n')).catch((err) => console.warn('Could not email the admin:', err.message));
     }
     // Offered for any well-formed username, so it gives nothing away. The link opens the admin's list.
-    const whatsapp = config.adminWhatsApp && USERNAME_RE.test(username)
-      ? `https://wa.me/${config.adminWhatsApp}?text=` + encodeURIComponent([
+    const number = await resets.adminWhatsApp(db);
+    const whatsapp = number && USERNAME_RE.test(username)
+      ? `https://wa.me/${number}?text=` + encodeURIComponent([
         'I forgot my yearbook password. Please send me a reset link.',
         `Username: ${username}`,
         `${config.appUrl}/admin/resets?for=${encodeURIComponent(username)}`,

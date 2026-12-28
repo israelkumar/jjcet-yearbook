@@ -81,7 +81,7 @@ test/              node:test end-to-end tests
 
 The email needs these environment variables: `ADMIN_EMAIL` (who is told), `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USER`, `SMTP_PASS`, and `APP_URL` for the address in the message. With Gmail use `smtp.gmail.com` and an [app password](https://myaccount.google.com/apppasswords). Without them requests are still listed on the Admin page.
 
-Set `ADMIN_WHATSAPP` (number with country code) to also show a **Tell the admin on WhatsApp** button after asking. The message carries a link to that request, which opens after the admin signs in. Anyone who opens the forgot page can see the number.
+Save your number under **Admin, then Forgotten passwords** (or set `ADMIN_WHATSAPP`) to also show a **Tell the admin on WhatsApp** button after asking. The message carries a link to that request, which opens after the admin signs in. Anyone who opens the forgot page can see the number.
 
 ## Phone keypad (optional)
 

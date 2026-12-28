@@ -944,3 +944,19 @@ test('forgot password: WhatsApp button to the admin, with a link that opens that
   assert.match((await signedIn.get('/admin/resets?for=gone')).text, /no open request/);
   config.adminWhatsApp = null;
 });
+
+test('forgot password: an admin saves the WhatsApp number on the admin page', async () => {
+  await makeUser('boss.num', 'admin');
+  await makeUser('plain.num', 'classmate');
+  const { c: admin } = await login('boss.num');
+  const _csrf = await admin.csrf();
+  assert.equal((await admin.post('/admin/resets/number', { _csrf, number: '123' })).status, 400);
+  const saved = await admin.post('/admin/resets/number', { _csrf, number: '+91 90000 00001' });
+  assert.match(saved.text, /value="\+919000000001"/);
+  const { c: other } = await login('plain.num');
+  assert.equal((await other.post('/admin/resets/number', { _csrf: await other.csrf(), number: '+919000000002' })).status, 403);
+  const resets = require('../src/resets');
+  assert.equal(await resets.adminWhatsApp(db), '919000000001');
+  await admin.post('/admin/resets/number', { _csrf, number: '' });
+  assert.equal(await resets.adminWhatsApp(db), null);
+});
