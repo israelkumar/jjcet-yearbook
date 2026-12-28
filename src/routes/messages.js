@@ -1,5 +1,5 @@
 'use strict';
-// Chapter 03: messages from the current Chairman, the Director, HoD and faculty.
+// Chapter 03: messages from the college's leaders, heads of department and faculty.
 // An admin types them in; nothing is written on anyone's behalf.
 const crypto = require('node:crypto');
 const express = require('express');
@@ -10,7 +10,13 @@ const { getStorage } = require('../storage');
 const { audit } = require('../audit');
 
 // Page order follows this list.
-const ROLES = { current_chairman: 'Current Chairman', director: 'Director', hod: 'Head of Department', faculty: 'Faculty' };
+const ROLES = {
+  current_chairman: 'Current Chairman', vice_chairman: 'Vice Chairman', director: 'Director', former_director: 'Former Director',
+  principal: 'Principal', vice_principal: 'Vice Principal', hod: 'Head of Department', faculty: 'Faculty',
+};
+// Suggestions only; any department name can be typed.
+const DEPARTMENTS = ['Mechanical Engineering', 'Civil Engineering', 'Electrical and Electronics Engineering', 'Electronics and Communication Engineering',
+  'Computer Science and Engineering', 'Information Technology', 'Mathematics', 'Physics', 'Chemistry', 'English'];
 const line = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 function read(body) {
@@ -18,6 +24,7 @@ function read(body) {
     role: Object.hasOwn(ROLES, body.role) ? body.role : null,
     name: line(body.name, 120),
     detail: line(body.detail, 120) || null,
+    department: body.role === 'hod' ? line(body.department, 120) || null : null,
     body: String(body.body || '').replace(/\r\n/g, '\n').trim().slice(0, 6000),
   };
   return m.role && m.name && m.body ? m : null;
@@ -39,7 +46,7 @@ module.exports = function messageRoutes(db) {
       const old = leaders.find((l) => l.name === m.name);
       return { ...m, photo: m.photo_key || (old && old.photo_key) || null };
     });
-    res.render('messages', { title: 'Messages', messages, roles: ROLES, done: ['saved', 'removed', 'incomplete'].includes(req.query.done) ? req.query.done : null });
+    res.render('messages', { title: 'Messages', messages, roles: ROLES, departments: DEPARTMENTS, done: ['saved', 'removed', 'incomplete'].includes(req.query.done) ? req.query.done : null });
   });
 
   r.post('/messages', admin, async (req, res) => {

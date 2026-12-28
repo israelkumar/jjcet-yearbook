@@ -951,3 +951,31 @@ test('forgot password: an admin saves the WhatsApp number on the admin page', as
   await admin.post('/admin/resets/number', { _csrf, number: '' });
   assert.equal(await resets.adminWhatsApp(db), null);
 });
+
+test('messages: new roles, HoD department, and a current photo for the chairman', async () => {
+  const sharp = require('sharp');
+  const picture = await sharp({ create: { width: 500, height: 600, channels: 3, background: '#665544' } }).jpeg().toBuffer();
+  await makeUser('roles.admin', 'admin');
+  await makeUser('roles.reader', 'classmate');
+  const admin = (await login('roles.admin')).c;
+  const reader = (await login('roles.reader')).c;
+  const _csrf = await admin.csrf('/messages');
+  for (const role of ['vice_principal', 'principal', 'former_director', 'vice_chairman']) await admin.post('/messages', { _csrf, role, name: 'Person ' + role, body: 'Hello', department: 'ignored' });
+  await admin.post('/messages', { _csrf, role: 'hod', name: 'Person hod', body: 'Hello', department: 'Civil Engineering' });
+  const page = (await reader.get('/messages')).text;
+  const at = ['vice_chairman', 'former_director', 'principal', 'vice_principal', 'hod'].map((r) => page.indexOf('Person ' + r));
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
+  assert.match(page, /Head of Department, Civil Engineering/);
+  assert.doesNotMatch(page, /ignored/);
+
+  const readerToken = await reader.csrf('/class/student_01');
+  assert.equal((await reader.upload('/chairman/photo', picture, readerToken)).status, 403);
+  assert.equal((await admin.upload('/chairman/photo', picture, _csrf)).json.ok, true);
+  const { value: key } = await db('settings').where({ key: 'photo_chairman' }).first();
+  assert.ok((await reader.get('/chairman')).text.includes(key));
+  assert.equal((await reader.get('/media/' + key)).status, 200);
+  assert.equal((await reader.post('/chairman/photo/delete', { _csrf: readerToken })).status, 403);
+  await admin.post('/chairman/photo/delete', { _csrf });
+  assert.equal((await reader.get('/chairman')).text.includes(key), false);
+  assert.ok(!fs.existsSync(path.join(tmp, 'media', key)));
+});
