@@ -10,10 +10,11 @@
   <% if (link.phone) { %><p><a class="btn" href="https://wa.me/<%= link.phone %>?text=<%= encodeURIComponent(link.message) %>" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a></p><% } else { %><p><a class="btn" href="https://wa.me/?text=<%= encodeURIComponent(link.message) %>" target="_blank" rel="noopener noreferrer">Send on WhatsApp (pick contact)</a></p><% } %>
 </section>
 <% } %>
+<% if (asked && !rows.some((x) => x.username === asked)) { %><p class="warn">There is no open request for <code><%= asked %></code>. It may be done already, or there is no account with that username.</p><% } %>
 <% if (!rows.length) { %><p>No one is waiting.</p><% } else { %>
 <ul class="reset-list">
   <% rows.forEach(function (x) { %>
-  <li class="card">
+  <li class="card<%= x.username === asked ? ' asked' : '' %>">
     <p><b><%= x.display_name %></b> · <code><%= x.username %></code><br>
       <span class="hint">Asked <%= new Date(x.requested_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %> · <%= x.status === 'sent' ? 'link created' : 'waiting' %></span></p>
     <p class="actions">

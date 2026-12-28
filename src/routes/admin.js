@@ -135,11 +135,12 @@ module.exports = function adminRoutes(db) {
   });
 
   // ---- Forgotten passwords ----
-  const resetsPage = async (res, link = null) => res.render('admin/resets', {
-    title: 'Forgotten passwords', rows: await resets.waiting(db), link, hours: resets.LINK_HOURS, mailReady: mail.isReady(),
+  // ?for=username comes from the WhatsApp message: that request is listed first and marked.
+  const resetsPage = async (res, link = null, asked = '') => res.render('admin/resets', {
+    title: 'Forgotten passwords', rows: (await resets.waiting(db)).sort((a, b) => (b.username === asked) - (a.username === asked)), asked, link, hours: resets.LINK_HOURS, mailReady: mail.isReady(),
   });
 
-  r.get('/resets', (req, res) => resetsPage(res));
+  r.get('/resets', (req, res) => resetsPage(res, null, String(req.query.for || '').toLowerCase().slice(0, 60)));
 
   r.post('/resets/:id/:action', async (req, res) => {
     const row = (await resets.waiting(db)).find((x) => String(x.id) === req.params.id);

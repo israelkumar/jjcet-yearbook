@@ -581,4 +581,5 @@ article.message { margin-bottom: 1.5rem; }
 
 /* Forgotten passwords; on narrow screens the top bar drops the name to fit "Change password". */
 .reset-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.reset-list .asked { border-color: var(--accent); }
 @media (max-width: 560px) { .topbar .me-name { display: none; } }
