@@ -2,7 +2,7 @@
 <div class="lock" data-lock>
   <div class="lock-top"><button type="button" class="lock-chip" data-lock-skip>Skip to login</button></div>
   <div class="lock-mid">
-    <img class="lock-crest" src="/static/img/jjcet-crest.webp" width="112" height="112" alt="J.J. College of Engineering &amp; Technology crest">
+    <%- include('partials/coin', { size: 'coin-lock' }) %>
     <h1 class="lock-title"><span>JJCET</span><span class="lock-year">1994</span><span>Year Book</span></h1>
     <p class="lock-sub">J.J. College of Engineering &amp; Technology, Trichy</p>
   </div>
@@ -15,7 +15,7 @@
   <span class="lock-bar" aria-hidden="true"></span>
   <% if (pinLength) { %>
   <div class="pin" data-pin data-len="<%= pinLength %>">
-    <img class="pin-crest" src="/static/img/jjcet-crest.webp" width="92" height="92" alt="">
+    <%- include('partials/coin', { size: 'coin-pin' }) %>
     <p class="pin-tamil" lang="ta">நெஞ்சில் நிற்கும் நிழல்கள்</p>
     <h2 class="pin-title">Enter passcode</h2>
     <div class="pin-dots" data-pin-dots role="img" aria-label="0 of <%= pinLength %> digits entered">
@@ -45,7 +45,7 @@
 </div>
 <section class="login">
   <div class="login-card">
-    <img class="login-crest" src="/static/img/jjcet-crest.webp" width="88" height="88" alt="J.J. College of Engineering &amp; Technology crest">
+    <%- include('partials/coin', { size: 'coin-login' }) %>
     <p class="eyebrow">Memorabilia of the first batch</p>
     <h1 lang="ta" class="ta-title gold-text">நெஞ்சில் நிற்கும் நிழல்கள்</h1>
     <p class="sub">J.J. College of Engineering &amp; Technology, Trichy<br>Mechanical Engineering · 1994–1998</p>
@@ -57,6 +57,10 @@
       <button class="btn">Open the yearbook</button>
     </form>
     <p class="hint">Accounts are given out by the yearbook admin. <a href="/forgot">Forgot your password?</a></p>
+    <figure class="today-logo">
+      <figcaption>The college today</figcaption>
+      <img src="/static/img/jjcet-logo-today.webp" width="720" height="229" alt="JJ College of Engineering and Technology, Autonomous. Sowdambikaa Group of Institutions">
+    </figure>
   </div>
 </section>
 <%- include('partials/foot') %>
