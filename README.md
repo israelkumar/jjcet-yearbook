@@ -75,6 +75,12 @@ test/              node:test end-to-end tests
 
 2. Yearbook sections and the admin content editor. 3. Illustrated portraits at 50. 4. Classmate contributions (now profiles, testimonials, photos, signing wall, verified profile links). 5. Book view, PDF export and launch.
 
+## Forgotten passwords
+
+"Forgot your password?" on the sign-in page adds a request under **Admin, then Forgotten passwords** and emails the admin. The admin creates a one-time link (24 hours) and sends it to the person, for example on WhatsApp.
+
+The email needs these environment variables: `ADMIN_EMAIL` (who is told), `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USER`, `SMTP_PASS`, and `APP_URL` for the address in the message. With Gmail use `smtp.gmail.com` and an [app password](https://myaccount.google.com/apppasswords). Without them requests are still listed on the Admin page.
+
 ## Phone keypad (optional)
 
 On phones and tablets, /login opens with a slide-to-unlock screen, then a passcode keypad. Set `YEARBOOK_PIN` (4 to 8 digits) in the Hostinger environment variables to switch it on; leave it unset and the phone intro goes straight to the username form.

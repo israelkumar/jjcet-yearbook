@@ -578,3 +578,7 @@ article.message { margin-bottom: 1.5rem; }
 .bday-wish svg { width: 18px; height: 18px; flex: none; }
 /* Seven columns do not fit a phone: the list under the calendar carries the month there. */
 @media (max-width: 700px) { .bday-grid { display: none; } }
+
+/* Forgotten passwords; on narrow screens the top bar drops the name to fit "Change password". */
+.reset-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+@media (max-width: 560px) { .topbar .me-name { display: none; } }

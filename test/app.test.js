@@ -883,3 +883,44 @@ test('passwords: six characters are enough, and they are typed in clear text', a
   assert.equal((await change('abc123')).status, 302);
   assert.doesNotMatch((await client().get('/login')).text, /type="password"/);
 });
+
+test('forgot password: admin is emailed, makes a one-time link, and the person sets a new one', async () => {
+  const mail = require('../src/mail');
+  const config = require('../src/config');
+  const sent = [];
+  config.mail.to = 'admin@example.test';
+  mail.useTransport({ sendMail: async (m) => { sent.push(m); } });
+
+  await makeUser('forgetful', 'classmate');
+  await makeUser('boss.reset', 'admin');
+  const anon = client();
+  assert.match((await anon.get('/login')).text, /href="\/forgot"/);
+  const known = await anon.post('/forgot', { username: 'Forgetful' });
+  const unknown = await anon.post('/forgot', { username: 'nobody.here' });
+  assert.equal(known.text, unknown.text);
+  await anon.post('/forgot', { username: 'forgetful' }); // asking again does not email again
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'admin@example.test');
+  assert.match(sent[0].text, /forgetful[\s\S]*\/admin\/resets/);
+  assert.doesNotMatch(sent[0].text, /\/reset\//);
+
+  const { c: other } = await login('forgetful');
+  assert.match((await other.get('/class')).text, />Change password</);
+  assert.equal((await other.get('/admin/resets')).status, 403);
+
+  const { c: admin } = await login('boss.reset');
+  const token = await admin.csrf();
+  const row = await db('password_resets as p').join('users as u', 'u.id', 'p.user_id').where('u.username', 'forgetful').first('p.id');
+  const made = await admin.post(`/admin/resets/${row.id}/link`, { _csrf: token });
+  const path = made.text.match(/\/reset\/[\w-]+/)[0];
+
+  const person = client();
+  assert.equal((await person.get(path)).status, 200);
+  assert.equal((await person.post(path, { password: 'abc', confirm: 'abc' })).status, 400);
+  assert.equal((await person.post(path, { password: 'newpass1', confirm: 'newpass1' })).status, 302);
+  assert.equal((await person.get(path)).status, 410);
+  assert.equal((await client().post(path, { password: 'stolen11', confirm: 'stolen11' })).status, 410);
+  assert.equal((await other.get('/class')).status, 302); // signed out elsewhere
+  assert.equal((await login('forgetful', 'newpass1')).r.status, 302);
+  mail.useTransport(null);
+});

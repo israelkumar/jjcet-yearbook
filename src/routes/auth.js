@@ -4,6 +4,8 @@ const express = require('express');
 const config = require('../config');
 const auth = require('../auth');
 const { audit } = require('../audit');
+const mail = require('../mail');
+const resets = require('../resets');
 
 module.exports = function authRoutes(db) {
   const r = express.Router();
@@ -87,6 +89,66 @@ module.exports = function authRoutes(db) {
     res.json({ ok: true, next });
   });
 
+  // ---- Forgotten password ----
+  // At most 5 asks per address per hour. The answer never says whether the username exists.
+  const asks = new Map();
+  const tooManyAsks = (ip) => {
+    const now = Date.now();
+    const e = asks.get(ip);
+    if (!e || now - e.start > 60 * 60 * 1000) { asks.set(ip, { start: now, count: 1 }); return false; }
+    return ++e.count > 5;
+  };
+  const forgot = (res, data, status = 200) => res.status(status).render('forgot', { title: 'Forgot password', sent: false, error: null, ...data });
+
+  r.get('/forgot', (req, res) => forgot(res));
+
+  r.post('/forgot', async (req, res) => {
+    const username = String(req.body.username || '').trim().toLowerCase().slice(0, 60);
+    if (!username) return forgot(res, { error: 'Enter your username.' }, 400);
+    if (tooManyAsks(req.ip)) return forgot(res, { error: 'Too many requests. Try again in an hour.' }, 429);
+    const user = await db('users').where({ username }).first();
+    if (user && !user.locked && user.role !== 'guest' && await resets.request(db, user.id)) {
+      await audit(db, req, 'password_forgot', username, { username });
+      // Not awaited, so a slow mail server cannot give away which usernames exist.
+      mail.toAdmin('Yearbook: a password reset was asked for', [
+        `${user.display_name} (${user.username}) asked to reset their yearbook password.`,
+        '',
+        `Create and send their link here: ${config.appUrl}/admin/resets`,
+      ].join('\n')).catch((err) => console.warn('Could not email the admin:', err.message));
+    }
+    forgot(res, { sent: true });
+  });
+
+  const resetPage = (res, req, account, error = null, status = 200) => res.status(status).render('reset', {
+    title: 'New password', account, token: req.params.token, error, minLength: auth.MIN_PASSWORD, hours: resets.LINK_HOURS,
+  });
+
+  r.get('/reset/:token', async (req, res) => {
+    const account = await resets.find(db, req.params.token);
+    res.set('Cache-Control', 'no-store');
+    resetPage(res, req, account, null, account ? 200 : 410);
+  });
+
+  r.post('/reset/:token', async (req, res) => {
+    const account = await resets.find(db, req.params.token);
+    if (!account) return resetPage(res, req, null, null, 410);
+    const { password, confirm } = req.body;
+    if (password !== confirm) return resetPage(res, req, account, 'The two passwords do not match.', 400);
+    const problem = auth.passwordProblem(password, account.username);
+    if (problem) return resetPage(res, req, account, problem, 400);
+
+    await db('users').where({ id: account.user_id }).update({
+      password_hash: await auth.hashPassword(password), must_change_password: false, updated_at: new Date(),
+    });
+    await resets.close(db, account.user_id, 'used');
+    await auth.destroyUserSessions(db, account.user_id);
+    await auth.createSession(db, res, account.user_id);
+    auth.clearFailures(req.ip, account.username);
+    req.user = { id: account.user_id, username: account.username };
+    await audit(db, req, 'password_reset_by_link', account.username);
+    res.redirect(account.member_id ? '/class/' + encodeURIComponent(account.member_id) + '?welcome=1' : '/?welcome=1');
+  });
+
   r.post('/logout', async (req, res) => {
     await auth.destroySession(db, req, res);
     res.redirect('/login');
@@ -115,6 +177,7 @@ module.exports = function authRoutes(db) {
     await db('users').where({ id: user.id }).update({
       password_hash: await auth.hashPassword(password), must_change_password: false, updated_at: new Date(),
     });
+    await resets.close(db, user.id, 'used');
     // Sign out every other device, then start a fresh session here.
     await auth.destroyUserSessions(db, user.id);
     await auth.createSession(db, res, user.id);

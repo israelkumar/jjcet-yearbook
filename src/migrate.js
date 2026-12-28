@@ -208,6 +208,20 @@ async function createTables(db) {
     });
   }
 
+  // Forgotten-password requests: requested, sent (link made), used, dismissed or replaced.
+  if (!(await has('password_resets'))) {
+    await db.schema.createTable('password_resets', (t) => {
+      t.increments('id').primary();
+      t.integer('user_id').unsigned().notNullable().references('users.id').onDelete('CASCADE');
+      t.string('status', 20).notNullable();
+      t.string('token_hash', 64);
+      t.timestamp('requested_at').notNullable();
+      t.timestamp('expires_at');
+      t.index(['user_id']);
+      t.index(['token_hash']);
+    });
+  }
+
   if (!(await has('audit_log'))) {
     await db.schema.createTable('audit_log', (t) => {
       t.increments('id').primary();
@@ -228,7 +242,7 @@ async function createTables(db) {
 // database owner, which bypasses RLS, so it is unaffected.
 async function lockDownPostgres(db) {
   if (db.client.config.client !== 'pg') return;
-  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads', 'gallery_photos', 'messages', 'wall_notes']) {
+  for (const t of ['members', 'users', 'sessions', 'booklet_pages', 'settings', 'audit_log', 'profile_links', 'photo_uploads', 'gallery_photos', 'messages', 'wall_notes', 'password_resets']) {
     await db.raw('alter table ?? enable row level security', [t]);
   }
 }

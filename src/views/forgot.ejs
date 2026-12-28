@@ -1,0 +1,18 @@
+<%- include('partials/head') %>
+<section class="narrow card">
+  <h1>Forgot your password?</h1>
+  <% if (sent) { %>
+  <p class="flash">If that username has an account, the yearbook admin has been told. They will send you a link to choose a new password.</p>
+  <% } else { %>
+  <p>Enter your username. The yearbook admin will send you a link to choose a new password.</p>
+  <form method="post" action="/forgot" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Username<input name="username" autocomplete="username" autocapitalize="none" required></label>
+    <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+    <button class="btn">Ask for a link</button>
+  </form>
+  <p class="hint">Forgot your username too? Ask the admin directly.</p>
+  <% } %>
+  <p><a href="/login">Back to sign in</a></p>
+</section>
+<%- include('partials/foot') %>

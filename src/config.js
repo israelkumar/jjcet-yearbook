@@ -36,6 +36,15 @@ const config = {
   // Shared passcode for the phone keypad (YEARBOOK_PIN, 4 to 8 digits). Unset = keypad off.
   // It signs people in as the limited "guest" account, never as an admin.
   pin: /^\d{4,8}$/.test(process.env.YEARBOOK_PIN || '') ? process.env.YEARBOOK_PIN : null,
+  // Email that tells the admin someone forgot their password.
+  mail: {
+    host: env.SMTP_HOST,
+    port: Number(env.SMTP_PORT) || 465,
+    user: env.SMTP_USER,
+    pass: env.SMTP_PASS,
+    from: env.MAIL_FROM || env.SMTP_USER,
+    to: env.ADMIN_EMAIL,
+  },
   db: {
     client: env.DB_CLIENT || 'sqlite', // sqlite | postgres | mysql
     url: env.DATABASE_URL, // postgres connection string (Supabase: Connect > Session pooler)
