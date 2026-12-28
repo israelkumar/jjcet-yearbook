@@ -38,15 +38,6 @@ const config = {
   pin: /^\d{4,8}$/.test(process.env.YEARBOOK_PIN || '') ? process.env.YEARBOOK_PIN : null,
   // The admin's WhatsApp number, offered to people who forgot their password. Unset = no button.
   adminWhatsApp: require('./phone').normalizePhone(env.ADMIN_WHATSAPP),
-  // Email that tells the admin someone forgot their password.
-  mail: {
-    host: env.SMTP_HOST,
-    port: Number(env.SMTP_PORT) || 465,
-    user: env.SMTP_USER,
-    pass: env.SMTP_PASS,
-    from: env.MAIL_FROM || env.SMTP_USER,
-    to: env.ADMIN_EMAIL,
-  },
   db: {
     client: env.DB_CLIENT || 'sqlite', // sqlite | postgres | mysql
     url: env.DATABASE_URL, // postgres connection string (Supabase: Connect > Session pooler)

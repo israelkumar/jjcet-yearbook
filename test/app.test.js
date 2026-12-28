@@ -884,13 +884,7 @@ test('passwords: six characters are enough, and they are typed in clear text', a
   assert.doesNotMatch((await client().get('/login')).text, /type="password"/);
 });
 
-test('forgot password: admin is emailed, makes a one-time link, and the person sets a new one', async () => {
-  const mail = require('../src/mail');
-  const config = require('../src/config');
-  const sent = [];
-  config.mail.to = 'admin@example.test';
-  mail.useTransport({ sendMail: async (m) => { sent.push(m); } });
-
+test('forgot password: the admin makes a one-time link, and the person sets a new one', async () => {
   await makeUser('forgetful', 'classmate');
   await makeUser('boss.reset', 'admin');
   const anon = client();
@@ -898,11 +892,9 @@ test('forgot password: admin is emailed, makes a one-time link, and the person s
   const known = await anon.post('/forgot', { username: 'Forgetful' });
   const unknown = await anon.post('/forgot', { username: 'nobody.here' });
   assert.equal(known.text, unknown.text);
-  await anon.post('/forgot', { username: 'forgetful' }); // asking again does not email again
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].to, 'admin@example.test');
-  assert.match(sent[0].text, /forgetful[\s\S]*\/admin\/resets/);
-  assert.doesNotMatch(sent[0].text, /\/reset\//);
+  await anon.post('/forgot', { username: 'forgetful' }); // asking again adds nothing
+  const asked = await db('password_resets as p').join('users as u', 'u.id', 'p.user_id').where('u.username', 'forgetful');
+  assert.equal(asked.length, 1);
 
   const { c: other } = await login('forgetful');
   assert.match((await other.get('/class')).text, />Change password</);
@@ -922,7 +914,6 @@ test('forgot password: admin is emailed, makes a one-time link, and the person s
   assert.equal((await client().post(path, { password: 'stolen11', confirm: 'stolen11' })).status, 410);
   assert.equal((await other.get('/class')).status, 302); // signed out elsewhere
   assert.equal((await login('forgetful', 'newpass1')).r.status, 302);
-  mail.useTransport(null);
 });
 
 test('forgot password: WhatsApp button to the admin, with a link that opens that request after sign-in', async () => {

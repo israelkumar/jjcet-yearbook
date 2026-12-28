@@ -4,7 +4,6 @@ const express = require('express');
 const config = require('../config');
 const auth = require('../auth');
 const { audit } = require('../audit');
-const mail = require('../mail');
 const resets = require('../resets');
 const { USERNAME_RE } = require('../usernames');
 
@@ -110,12 +109,6 @@ module.exports = function authRoutes(db) {
     const user = await db('users').where({ username }).first();
     if (user && !user.locked && user.role !== 'guest' && await resets.request(db, user.id)) {
       await audit(db, req, 'password_forgot', username, { username });
-      // Not awaited, so a slow mail server cannot give away which usernames exist.
-      mail.toAdmin('Yearbook: a password reset was asked for', [
-        `${user.display_name} (${user.username}) asked to reset their yearbook password.`,
-        '',
-        `Create and send their link here: ${config.appUrl}/admin/resets`,
-      ].join('\n')).catch((err) => console.warn('Could not email the admin:', err.message));
     }
     // Offered for any well-formed username, so it gives nothing away. The link opens the admin's list.
     const number = await resets.adminWhatsApp(db);
